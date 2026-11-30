@@ -1,5 +1,6 @@
 import math
 from dataclasses import dataclass, replace
+from enum import Enum, auto
 from typing import Final
 
 from hotlapper.domain.car import (
@@ -8,7 +9,13 @@ from hotlapper.domain.car import (
     Revs,
     ShiftPoints,
 )
-from hotlapper.domain.circuit import GRID_BOX_LENGTH, OUTER_LIMIT, Circuit, Metres
+from hotlapper.domain.circuit import (
+    GRID_BOX_LENGTH,
+    OUTER_LIMIT,
+    Circuit,
+    Metres,
+    Segment,
+)
 from hotlapper.domain.controls import Command, Controls
 
 GRAVITY: Final = 9.81
@@ -17,8 +24,20 @@ ROLLING_DRAG: Final[Newtons] = 100.0
 IDLE_REVS: Final[Revs] = 1500.0
 HEATING_PER_REV: Final = 0.0001
 COOLING: Final = 0.03
+CAR_WIDTH: Final[Metres] = 2.0
+TYRE_WIDTH: Final[Metres] = 0.4
 TYRE_RADIUS: Final[Metres] = 0.33
-STEERING_RATES: Final = {-2: -5.0, -1: -2.0, 0: 0.0, 1: 2.0, 2: 5.0}
+GRASS_DRAG: Final = 25.0
+MOST_GRASS_DRAG: Final[Newtons] = 12000.0
+STRANDED_AFTER: Final = 5.0
+FULL_STEERING_SPEED: Final = 10.0
+LEAST_STEERING: Final = 0.1
+FASTEST_STEERING: Final = 2
+AT_THE_LIMIT_FROM: Final = 0.85
+
+
+class RaceOutcome(Enum):
+    STRANDED = auto()
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +54,8 @@ class Race:
     engine_wear: float = 0
     tyre_wear: float = 0
     body_damage: float = 0
+    stranded_timer: float = 0
+    outcome: RaceOutcome | None = None
 
 
 def start_race(circuit: Circuit) -> Race:
@@ -45,17 +66,22 @@ def start_race(circuit: Circuit) -> Race:
 def drive(
     race: Race, controls: Controls, circuit: Circuit, car: CarSpec, dt: float
 ) -> Race:
+    if race.outcome is not None:
+        return race
     gear = _gear(race, controls, car)
     segment = circuit.segment_at(race.distance)
     force = _driving_force(car, gear, race.speed, segment.gradient, controls)
+    if off_the_road(race, circuit):
+        force -= min(GRASS_DRAG * race.speed**2, MOST_GRASS_DRAG)
     braking = car.braking if controls.brake else 0
     speed = max(0.0, race.speed + (force / CAR_MASS - braking) * dt)
     revs = _revs(car, gear, speed)
     travelled = speed * dt
     limit = circuit.width / 2 + OUTER_LIMIT
     steering = _steering(controls)
-    lateral = race.lateral + STEERING_RATES[steering] * dt
-    return replace(
+    sideways = _steering_speed(steering, car, speed) - _push(segment, car, speed)
+    lateral = race.lateral + sideways * dt
+    moved = replace(
         race,
         distance=(race.distance + travelled) % circuit.length,
         lateral=max(-limit, min(lateral, limit)),
@@ -66,6 +92,23 @@ def drive(
         revs=revs,
         heat=_heat(race.heat, revs, car, dt),
     )
+    return _check_stranded(moved, circuit, dt)
+
+
+def off_the_road(race: Race, circuit: Circuit) -> bool:
+    return abs(race.lateral) + CAR_WIDTH / 2 - TYRE_WIDTH > circuit.width / 2
+
+
+def at_the_limit(race: Race, circuit: Circuit, car: CarSpec) -> bool:
+    push = abs(_push(circuit.segment_at(race.distance), car, race.speed))
+    most_held = _steering_speed(FASTEST_STEERING, car, race.speed)
+    return push > AT_THE_LIMIT_FROM * most_held
+
+
+def _check_stranded(race: Race, circuit: Circuit, dt: float) -> Race:
+    timer = race.stranded_timer + dt if off_the_road(race, circuit) else 0
+    outcome = RaceOutcome.STRANDED if timer > STRANDED_AFTER else None
+    return replace(race, stranded_timer=timer, outcome=outcome)
 
 
 def _gear(race: Race, controls: Controls, car: CarSpec) -> int:
@@ -115,6 +158,17 @@ def _heat(heat: float, revs: Revs, car: CarSpec, dt: float) -> float:
 
 
 def _steering(controls: Controls) -> int:
-    left = max(2 * controls.steer_left_fast, controls.steer_left_slow)
-    right = max(2 * controls.steer_right_fast, controls.steer_right_slow)
+    left = max(FASTEST_STEERING * controls.steer_left_fast, controls.steer_left_slow)
+    right = max(FASTEST_STEERING * controls.steer_right_fast, controls.steer_right_slow)
     return right - left
+
+
+def _steering_speed(steering: int, car: CarSpec, speed: float) -> float:
+    rates = car.steering_rates
+    rate = (0, rates.slow, rates.fast)[abs(steering)]
+    built_up = max(LEAST_STEERING, min(speed / FULL_STEERING_SPEED, 1.0))
+    return math.copysign(rate * built_up, steering)
+
+
+def _push(segment: Segment, car: CarSpec, speed: float) -> float:
+    return segment.curve * speed**2 / car.grip

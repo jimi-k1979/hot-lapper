@@ -33,7 +33,7 @@ A property can also rule out combinations that make no sense. Only an automatic 
 - [`domain/frame.py`](../../src/hotlapper/domain/frame.py): the shapes, `Dashboard`, `MenuFrame` and `RaceFrame`
 - [`domain/race.py`](../../src/hotlapper/domain/race.py): `Race`, and `replace` in `drive`
 - [`domain/road.py`](../../src/hotlapper/domain/road.py): `RoadView`, a frozen dataclass with a method, `spot`, that says where a point on the ground appears
-- [`domain/car.py`](../../src/hotlapper/domain/car.py): `CarSpec`, its `max_revs` and `transmission` properties, `ShiftPoints` and the car roster
+- [`domain/car.py`](../../src/hotlapper/domain/car.py): `CarSpec`, its `max_revs` and `transmission` properties, `ShiftPoints`, `SteeringRates` and the car roster
 - [`application/screens.py`](../../src/hotlapper/application/screens.py): the screen states and the `Choices` they carry
 - [`domain/circuit.py`](../../src/hotlapper/domain/circuit.py): `Straight`, `Corner`, `Segment` and `Circuit`, whose `length` is a `@property` worked out from its segments, as a segment's `gradient` is from its heights
 - [`application/loop.py`](../../src/hotlapper/application/loop.py): `replace`

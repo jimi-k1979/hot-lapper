@@ -5,8 +5,9 @@ from typing import Final
 from hotlapper.domain.canvas import CANVAS_WIDTH
 from hotlapper.domain.car import CAR_ROSTER, CarSpec, durability, pace
 from hotlapper.domain.circuit import Circuit
-from hotlapper.domain.font import ADVANCES, Font, text_width
+from hotlapper.domain.font import ADVANCES, Font
 from hotlapper.domain.frame import Box, Line, MenuFrame, Pixel, Text
+from hotlapper.domain.layout import CENTRE, centred, outline
 from hotlapper.domain.palette import Colour
 
 
@@ -37,7 +38,6 @@ CONTROLS: Final = (
 )
 NO_LAP_RECORD: Final = "--:--.--"
 
-CENTRE: Final = CANVAS_WIDTH // 2
 SELECTED: Final = Colour.AMBER
 UNSELECTED: Final = Colour.LIGHT_GREY
 
@@ -71,17 +71,17 @@ PICTURE_COLOURS: Final = {"K": Colour.BLACK, "G": Colour.LIGHT_GREY, "W": Colour
 
 
 def title_frame(item: TitleItem, reset: Answer | None) -> MenuFrame:
-    texts = [_centred("HOT LAPPER", 16, Colour.AMBER, scale=3)]
+    texts = [centred("HOT LAPPER", 16, Colour.AMBER, scale=3)]
     if reset is None:
         texts.extend(
-            _centred(label, 56 + 12 * row, _highlight(choice is item))
+            centred(label, 56 + 12 * row, _highlight(choice is item))
             for row, (choice, label) in enumerate(TITLE_LABELS.items())
         )
     else:
-        texts.append(_centred("RESET ALL LAP RECORDS?", 60, Colour.WHITE))
-        texts.append(_centred("YES", 76, _highlight(reset is Answer.YES), CENTRE - 24))
-        texts.append(_centred("NO", 76, _highlight(reset is Answer.NO), CENTRE + 24))
-    texts.append(_centred("CONTROLS", 102, Colour.WHITE))
+        texts.append(centred("RESET ALL LAP RECORDS?", 60, Colour.WHITE))
+        texts.append(centred("YES", 76, _highlight(reset is Answer.YES), CENTRE - 24))
+        texts.append(centred("NO", 76, _highlight(reset is Answer.NO), CENTRE + 24))
+    texts.append(centred("CONTROLS", 102, Colour.WHITE))
     texts.extend(
         Text(40, 116 + 10 * row, line, UNSELECTED) for row, line in enumerate(CONTROLS)
     )
@@ -91,7 +91,7 @@ def title_frame(item: TitleItem, reset: Answer | None) -> MenuFrame:
 def circuit_select_frame(
     circuits: Sequence[Circuit], selected: int, laps: int | None = None
 ) -> MenuFrame:
-    texts = [_centred("CHOOSE A CIRCUIT", 4, Colour.WHITE)]
+    texts = [centred("CHOOSE A CIRCUIT", 4, Colour.WHITE)]
     boxes: list[Box] = []
     lines: list[Line] = []
     left = (CANVAS_WIDTH - len(circuits) * COLUMN_WIDTH) // 2
@@ -108,17 +108,17 @@ def circuit_select_frame(
         )
         boxes.extend(_chequer(points[0]))
         if index == selected:
-            boxes.extend(_outline(x + 2, 14, COLUMN_WIDTH - 4, 108, SELECTED))
+            boxes.extend(outline(x + 2, 14, COLUMN_WIDTH - 4, 108, SELECTED))
         name_lines = _wrap(
             circuit.name.upper(), (COLUMN_WIDTH - 8) // ADVANCES[Font.LARGE]
         )
         texts.extend(
-            _centred(line, 88 + 9 * row, _highlight(index == selected), centre)
+            centred(line, 88 + 9 * row, _highlight(index == selected), centre)
             for row, line in enumerate(name_lines)
         )
-        texts.append(_centred(NO_LAP_RECORD, 110, Colour.WHITE, centre))
+        texts.append(centred(NO_LAP_RECORD, 110, Colour.WHITE, centre))
     if laps is not None:
-        texts.append(_centred(f"LAPS  < {laps} >", 150, SELECTED))
+        texts.append(centred(f"LAPS  < {laps} >", 150, SELECTED))
     return MenuFrame(
         background=Colour.BLACK,
         texts=tuple(texts),
@@ -128,12 +128,12 @@ def circuit_select_frame(
 
 
 def car_select_frame(selected: int) -> MenuFrame:
-    texts = [_centred("CHOOSE A CAR", 4, Colour.WHITE)]
+    texts = [centred("CHOOSE A CAR", 4, Colour.WHITE)]
     boxes: list[Box] = []
     for index, car in enumerate(CAR_ROSTER):
         y = ROW_TOP + index * ROW_HEIGHT
         if index == selected:
-            boxes.extend(_outline(2, y, CANVAS_WIDTH - 4, ROW_HEIGHT - 2, SELECTED))
+            boxes.extend(outline(2, y, CANVAS_WIDTH - 4, ROW_HEIGHT - 2, SELECTED))
         boxes.append(Box(6, y + 6, 76, 30, Colour.DARK_GREEN))
         boxes.extend(_picture(car, 12, y + 11))
         texts += [
@@ -160,12 +160,6 @@ def _highlight(selected: bool) -> Colour:
     return SELECTED if selected else UNSELECTED
 
 
-def _centred(
-    string: str, y: int, colour: Colour, centre: int = CENTRE, scale: int = 1
-) -> Text:
-    return Text(centre - text_width(string, scale) // 2, y, string, colour, scale)
-
-
 def _wrap(string: str, width: int) -> list[str]:
     lines: list[str] = []
     for word in string.split():
@@ -174,15 +168,6 @@ def _wrap(string: str, width: int) -> list[str]:
         else:
             lines.append(word)
     return lines
-
-
-def _outline(x: int, y: int, width: int, height: int, colour: Colour) -> list[Box]:
-    return [
-        Box(x, y, width, 1, colour),
-        Box(x, y + height - 1, width, 1, colour),
-        Box(x, y, 1, height, colour),
-        Box(x + width - 1, y, 1, height, colour),
-    ]
 
 
 def _chequer(at: Pixel) -> Iterator[Box]:

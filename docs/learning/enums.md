@@ -44,6 +44,7 @@ So `Side("left")` turns the text in a circuit file into a member, and `"left" in
 - [`domain/pictures.py`](../../src/hotlapper/domain/pictures.py): `Picture`
 - [`domain/font.py`](../../src/hotlapper/domain/font.py): `Font`
 - [`domain/car.py`](../../src/hotlapper/domain/car.py): `Transmission`
+- [`domain/race.py`](../../src/hotlapper/domain/race.py): `RaceOutcome`
 - [`domain/palette.py`](../../src/hotlapper/domain/palette.py): `Colour`
 - [`adapters/pygame_display.py`](../../src/hotlapper/adapters/pygame_display.py): `EARTHY` and `set_palette`
 - [`domain/circuit.py`](../../src/hotlapper/domain/circuit.py): `Side`, `HazardKind` and `SceneryKind`
