@@ -71,7 +71,8 @@ def transition(
     match next_screen:
         case Racing(choices=choices, race=race):
             circuit = circuits[choices.circuit]
-            return Racing(choices, drive(race, controls, circuit, dt))
+            car = CAR_ROSTER[choices.car]
+            return Racing(choices, drive(race, controls, circuit, car, dt))
     return next_screen
 
 

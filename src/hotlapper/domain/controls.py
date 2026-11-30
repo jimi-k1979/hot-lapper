@@ -9,6 +9,8 @@ class Command(Enum):
     RIGHT = auto()
     CONFIRM = auto()
     BACK = auto()
+    GEAR_DOWN = auto()
+    GEAR_UP = auto()
     FULLSCREEN = auto()
     QUIT = auto()
 

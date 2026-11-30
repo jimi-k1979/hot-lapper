@@ -3,7 +3,7 @@ from operator import itemgetter
 from typing import Final
 
 from hotlapper.domain.canvas import CANVAS_HEIGHT, CANVAS_WIDTH
-from hotlapper.domain.car import Car
+from hotlapper.domain.car import CarSpec
 from hotlapper.domain.circuit import Circuit
 from hotlapper.domain.cockpit import cockpit_shapes, read_dashboard
 from hotlapper.domain.frame import Box, RaceFrame
@@ -24,7 +24,7 @@ PALE_BAND: Final = 8
 SKYLINE_DISTANCE: Final = 800
 
 
-def race_frame(circuit: Circuit, car: Car, race: Race) -> RaceFrame:
+def race_frame(circuit: Circuit, car: CarSpec, race: Race) -> RaceFrame:
     eye = road_height(circuit, race.distance) + EYE_HEIGHT
     base = HORIZON + round(eye * FOCAL_LENGTH / SKYLINE_DISTANCE)
     haze = base - PALE_BAND

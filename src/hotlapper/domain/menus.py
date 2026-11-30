@@ -3,7 +3,7 @@ from enum import Enum, auto
 from typing import Final
 
 from hotlapper.domain.canvas import CANVAS_WIDTH
-from hotlapper.domain.car import CAR_ROSTER, Car, durability, pace
+from hotlapper.domain.car import CAR_ROSTER, CarSpec, durability, pace
 from hotlapper.domain.circuit import Circuit
 from hotlapper.domain.font import ADVANCES, Font, text_width
 from hotlapper.domain.frame import Box, Line, MenuFrame, Pixel, Text
@@ -200,7 +200,7 @@ def _chequer(at: Pixel) -> Iterator[Box]:
             )
 
 
-def _picture(car: Car, x: int, y: int) -> Iterator[Box]:
+def _picture(car: CarSpec, x: int, y: int) -> Iterator[Box]:
     colours = {**PICTURE_COLOURS, "B": car.colour}
     for row, pixels in enumerate(CAR_PICTURE):
         for column, pixel in enumerate(pixels):

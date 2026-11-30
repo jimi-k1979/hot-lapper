@@ -4,7 +4,7 @@ from itertools import pairwise
 from typing import Final
 
 from hotlapper.domain.canvas import CANVAS_HEIGHT, CANVAS_WIDTH
-from hotlapper.domain.car import Car, Transmission
+from hotlapper.domain.car import CarSpec, Transmission
 from hotlapper.domain.circuit import Metres
 from hotlapper.domain.font import Font, text_width
 from hotlapper.domain.frame import (
@@ -79,7 +79,7 @@ MARK_RADIUS: Final = 2
 HUB_RADIUS: Final = 8
 
 
-def read_dashboard(car: Car, race: Race) -> Dashboard:
+def read_dashboard(car: CarSpec, race: Race) -> Dashboard:
     automatic = car.transmission is Transmission.AUTOMATIC
     return Dashboard(
         mph=race.speed * MPH_PER_METRE_PER_SECOND,
@@ -96,7 +96,9 @@ def read_dashboard(car: Car, race: Race) -> Dashboard:
     )
 
 
-def cockpit_shapes(car: Car, dashboard: Dashboard, distance: Metres) -> Iterator[Shape]:
+def cockpit_shapes(
+    car: CarSpec, dashboard: Dashboard, distance: Metres
+) -> Iterator[Shape]:
     for centre in TYRE_CENTRES:
         yield from _tyre(centre, distance)
     yield from _bodywork(car)
@@ -130,7 +132,7 @@ def _tyre(centre: int, distance: Metres) -> Iterator[Shape]:
         yield Line((left + inset, y), (right - inset, y), Colour.NAVY)
 
 
-def _bodywork(car: Car) -> Iterator[Shape]:
+def _bodywork(car: CarSpec) -> Iterator[Shape]:
     edge = [
         (x, round(BODYWORK_TOP + BODYWORK_DROP * (x - CENTRE) ** 2))
         for x in range(0, CANVAS_WIDTH + 1, BODYWORK_STEP)

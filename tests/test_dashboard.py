@@ -1,6 +1,6 @@
 import pytest
 
-from hotlapper.domain.car import CAR_ROSTER, Car
+from hotlapper.domain.car import CAR_ROSTER, CarSpec
 from hotlapper.domain.controls import Command, Controls
 from hotlapper.domain.frame import Dashboard, RaceFrame
 from hotlapper.domain.race import Race
@@ -84,6 +84,17 @@ def test_a_manual_car_starts_in_first_gear() -> None:
     assert dashboard(start(car=1)).gear == "1"
 
 
+def test_the_gear_keys_change_a_manual_cars_gear_one_at_a_time() -> None:
+    player = start(car=1)
+    hubs = []
+    for command in (Command.GEAR_UP, Command.GEAR_UP, Command.GEAR_DOWN):
+        player.press(command)
+        player.wait(A_FEW_TICKS)
+        hubs.append(dashboard(player).gear)
+
+    assert hubs == ["2", "3", "2"]
+
+
 def test_only_the_manual_cars_show_engine_heat() -> None:
     heats = [
         race_frame(CIRCUIT, car, Race(distance=0, heat=0.4)).dashboard.heat
@@ -94,12 +105,26 @@ def test_only_the_manual_cars_show_engine_heat() -> None:
 
 
 @pytest.mark.parametrize("car", CAR_ROSTER, ids=lambda car: car.name)
-def test_the_rev_dial_shows_the_revs_against_the_cars_redline(car: Car) -> None:
+def test_the_rev_dial_shows_the_revs_against_the_cars_redline(car: CarSpec) -> None:
     shown = race_frame(CIRCUIT, car, Race(distance=0, revs=5000)).dashboard
 
     assert shown.revs == 5000
     assert (shown.redline, shown.max_revs) == (car.redline, car.max_revs)
     assert shown.revs < shown.redline < shown.max_revs
+
+
+def test_the_rev_dial_and_heat_bar_follow_the_engine() -> None:
+    player = start(car=2)
+    idle = dashboard(player).revs
+    player.hold(Controls(accelerate=True))
+    player.wait(ONE_SECOND)
+    pulling = dashboard(player).revs
+    player.wait(9 * ONE_SECOND)
+    over_revved = dashboard(player)
+
+    assert idle < pulling < over_revved.redline < over_revved.revs
+    assert over_revved.heat is not None
+    assert over_revved.heat > 0
 
 
 def test_the_bars_show_the_fuel_wear_and_body_damage() -> None:

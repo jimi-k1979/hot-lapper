@@ -17,6 +17,10 @@ def _command_for(key: int) -> Command | None:
             return Command.CONFIRM
         case pygame.K_ESCAPE:
             return Command.BACK
+        case pygame.K_j:
+            return Command.GEAR_DOWN
+        case pygame.K_l:
+            return Command.GEAR_UP
         case pygame.K_F11:
             return Command.FULLSCREEN
         case _:

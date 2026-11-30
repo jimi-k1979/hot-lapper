@@ -6,7 +6,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from hotlapper.domain.canvas import CANVAS_WIDTH
-from hotlapper.domain.car import CAR_ROSTER, Car
+from hotlapper.domain.car import CAR_ROSTER, CarSpec
 from hotlapper.domain.font import FONTS, Font
 from hotlapper.domain.frame import Box, Circle, Line, Pixel, Polygon, Shape, Text
 from hotlapper.domain.palette import Colour
@@ -23,7 +23,7 @@ STEP = 1 / 60
 each_car = pytest.mark.parametrize("car", CAR_ROSTER, ids=lambda car: car.name)
 
 
-def cockpit(car: Car = MANUAL, race: Race | None = None) -> tuple[Shape, ...]:
+def cockpit(car: CarSpec = MANUAL, race: Race | None = None) -> tuple[Shape, ...]:
     return race_frame(CIRCUIT, car, race or Race(distance=0)).cockpit
 
 
@@ -39,7 +39,7 @@ def texts(shapes: tuple[Shape, ...]) -> list[Text]:
     return [shape for shape in shapes if isinstance(shape, Text)]
 
 
-def bodywork(shapes: tuple[Shape, ...], car: Car) -> Polygon:
+def bodywork(shapes: tuple[Shape, ...], car: CarSpec) -> Polygon:
     return polygons(shapes, car.colour)[0]
 
 
@@ -70,7 +70,7 @@ def span_at(polygon: Polygon, row: int) -> tuple[float, float]:
 
 @each_car
 def test_the_bodywork_is_one_curve_edge_to_edge_highest_in_the_middle(
-    car: Car,
+    car: CarSpec,
 ) -> None:
     body = bodywork(cockpit(car), car)
     *edge, _, _ = body.points
@@ -85,7 +85,7 @@ def test_the_bodywork_is_one_curve_edge_to_edge_highest_in_the_middle(
 
 
 @each_car
-def test_the_trim_follows_the_top_edge_of_the_bodywork(car: Car) -> None:
+def test_the_trim_follows_the_top_edge_of_the_bodywork(car: CarSpec) -> None:
     shapes = cockpit(car)
     body = bodywork(shapes, car)
     *edge, _, _ = body.points
@@ -149,7 +149,7 @@ def test_the_tread_rolls_forwards_even_at_full_scale_speed() -> None:
 
 
 @each_car
-def test_no_part_of_the_cockpit_shares_a_colour_with_the_road(car: Car) -> None:
+def test_no_part_of_the_cockpit_shares_a_colour_with_the_road(car: CarSpec) -> None:
     assert not {shape.colour for shape in cockpit(car)} & ROAD
 
 
@@ -268,7 +268,7 @@ def test_only_the_rev_dial_has_a_red_zone() -> None:
 
 
 @each_car
-def test_the_red_zone_runs_from_the_redline_to_max_revs(car: Car) -> None:
+def test_the_red_zone_runs_from_the_redline_to_max_revs(car: CarSpec) -> None:
     at_redline = cockpit(car, Race(distance=0, revs=car.redline))
     at_max = cockpit(car, Race(distance=0, revs=car.max_revs))
     zone = polygons(at_redline, Colour.RED)[-1]
@@ -377,7 +377,7 @@ def test_the_condition_bars_shrink_and_change_colour_with_wear(
 
 
 @each_car
-def test_all_dashboard_text_is_in_the_small_font(car: Car) -> None:
+def test_all_dashboard_text_is_in_the_small_font(car: CarSpec) -> None:
     for text in texts(cockpit(car)):
         assert text.font is Font.SMALL
         assert set(text.string) <= FONTS[Font.SMALL].keys()
