@@ -106,8 +106,8 @@ def test_steering_moves_the_car_across_the_road_faster_with_the_fast_key(
 
 
 def test_steering_stops_at_the_outer_limit(player: Player) -> None:
-    player.hold(Controls(steer_right_fast=True))
-    player.wait(4 * ONE_SECOND)
+    player.hold(Controls(steer_right_fast=True, accelerate=True))
+    player.wait(5 * ONE_SECOND)
 
     assert race(player).lateral == CIRCUIT.width / 2 + OUTER_LIMIT
 

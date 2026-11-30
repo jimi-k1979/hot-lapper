@@ -15,7 +15,7 @@ from hotlapper.domain.menus import (
     title_frame,
 )
 from hotlapper.domain.pictures import Picture
-from hotlapper.domain.race import start_race
+from hotlapper.domain.race import RaceOutcome, start_race
 from hotlapper.domain.race_view import race_frame
 
 
@@ -43,6 +43,15 @@ def test_the_display_draws_every_picture() -> None:
         [circuit, *_] = load_circuits()
         frame = race_frame(circuit, CAR_ROSTER[0], start_race(circuit))
         display.present(replace(frame, sprites=sprites))
+
+
+def test_the_display_draws_the_off_road_overlays() -> None:
+    with PygameDisplay() as display:
+        [circuit, *_] = load_circuits()
+        off = replace(start_race(circuit), stranded_timer=0.1)
+        stranded = replace(off, outcome=RaceOutcome.STRANDED)
+        for race in (off, stranded):
+            display.present(race_frame(circuit, CAR_ROSTER[0], race))
 
 
 def test_the_keyboard_turns_pygame_events_into_controls() -> None:

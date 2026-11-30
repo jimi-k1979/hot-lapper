@@ -8,6 +8,7 @@ from hotlapper.domain.circuit import Circuit
 from hotlapper.domain.cockpit import cockpit_shapes, read_dashboard
 from hotlapper.domain.frame import Box, RaceFrame
 from hotlapper.domain.hazard_view import hazard_polygons, sparkles
+from hotlapper.domain.overlay import overlay_shapes
 from hotlapper.domain.palette import Colour
 from hotlapper.domain.race import Race
 from hotlapper.domain.road import (
@@ -45,6 +46,7 @@ def race_frame(circuit: Circuit, car: CarSpec, race: Race) -> RaceFrame:
         ),
         dashboard=dashboard,
         cockpit=tuple(cockpit_shapes(car, dashboard, race.distance)),
+        overlay=tuple(overlay_shapes(race)),
     )
 
 

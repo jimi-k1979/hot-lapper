@@ -104,13 +104,18 @@ class PygameDisplay:
                 self._draw_shapes(lines)
                 self._draw_shapes(texts)
             case RaceFrame(
-                boxes=boxes, polygons=polygons, sprites=sprites, cockpit=cockpit
+                boxes=boxes,
+                polygons=polygons,
+                sprites=sprites,
+                cockpit=cockpit,
+                overlay=overlay,
             ):
                 self._draw_shapes(boxes)
                 self._draw_shapes(polygons)
                 for sprite in sprites:
                     self._draw_sprite(sprite)
                 self._draw_shapes(cockpit)
+                self._draw_shapes(overlay)
             case _:
                 assert_never(frame)
         self._show_canvas()

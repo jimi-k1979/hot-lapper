@@ -22,6 +22,12 @@ class ShiftPoints:
 
 
 @dataclass(frozen=True, slots=True)
+class SteeringRates:
+    slow: float
+    fast: float
+
+
+@dataclass(frozen=True, slots=True)
 class CarSpec:
     name: str
     colour: Colour
@@ -34,6 +40,8 @@ class CarSpec:
     drag: float
     engine_braking: Newtons
     braking: float
+    grip: float
+    steering_rates: SteeringRates
     ratios: tuple[float, ...]
     final_drive: float
     shift_points: ShiftPoints | None = None
@@ -71,6 +79,8 @@ CAR_ROSTER: Final = (
         drag=0.25,
         engine_braking=900,
         braking=20,
+        grip=2.3,
+        steering_rates=SteeringRates(slow=2.5, fast=6),
         ratios=(2.8, 1.8, 1.3, 1.0),
         final_drive=3.1,
         shift_points=ShiftPoints(up=7000, down=3500),
@@ -87,6 +97,8 @@ CAR_ROSTER: Final = (
         drag=0.3,
         engine_braking=1200,
         braking=25,
+        grip=3.8,
+        steering_rates=SteeringRates(slow=3, fast=7),
         ratios=(2.8, 2.0, 1.5, 1.2, 1.0),
         final_drive=4.0,
     ),
@@ -102,6 +114,8 @@ CAR_ROSTER: Final = (
         drag=0.4,
         engine_braking=1500,
         braking=30,
+        grip=4.4,
+        steering_rates=SteeringRates(slow=3.5, fast=8),
         ratios=(2.8, 2.1, 1.65, 1.35, 1.15, 1.0),
         final_drive=4.5,
     ),
