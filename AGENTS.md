@@ -20,9 +20,9 @@
 
 - **Feature branch:** each feature gets its own branch off `main`, named `feature/<feature-slug>`.
 - **Ticket branches:** each ticket in that feature is worked on its own branch off the feature branch, named `ticket/<issue-number>-<slug>`.
-- **Ticket PRs:** each ticket branch is merged into its feature branch through a pull request. The PR targets the feature branch, not `main`, and names its ticket (`Closes #<n>`). GitHub only auto-closes issues on merges into `main`, so close the ticket by hand once its PR is merged.
+- **Ticket PRs:** each ticket branch is merged into its feature branch through a pull request. The PR targets the feature branch, not `main`, and names its ticket (`Closes #<n>`). GitHub only auto-closes issues on merges into `main`, so when told the ticket has been merged close the ticket and tidy up any git branches related to the ticket locally and remotely.
 - **Feature PR:** when every ticket is merged, the feature branch is merged into `main` through one final pull request.
-
+ 
 ## Agent skills
 
 ### Issue tracker
