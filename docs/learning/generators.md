@@ -3,7 +3,9 @@
 A function containing `yield` is a *generator function*. Calling it runs none of its body. Instead it returns an iterator, and each `next()` runs the body up to the next `yield` and hands back that value.
 
 ```python
-def glyph_rects(string: str, x: int, y: int, scale: int = 1) -> Iterator[Rect]:
+def glyph_rects(
+    string: str, x: int, y: int, scale: int = 1, font: Font = Font.LARGE
+) -> Iterator[Rect]:
     for index, char in enumerate(string):
         ...
                 if bit == "#":
@@ -13,8 +15,8 @@ def glyph_rects(string: str, x: int, y: int, scale: int = 1) -> Iterator[Rect]:
 The caller just loops over it:
 
 ```python
-for rect in glyph_rects(text.string, text.x, text.y, text.scale):
-    canvas.fill(text.colour, rect)
+for rect in glyph_rects(string, x, y, scale, font):
+    canvas.fill(colour, rect)
 ```
 
 ## Why here
@@ -27,12 +29,15 @@ Turning text into lit pixels is font knowledge, so it belongs in the domain (ADR
 
 Generators also chain. `_spans` loops over `visible_segments`, works out each segment's sideways bend, and yields one span at a time, so the road is built strip by strip without a list of segments in between.
 
+The cockpit is built the same way. `cockpit_shapes` uses `yield from` on one small generator per part, and the order of those lines is the order the parts are drawn in. `race_frame` collects them with `tuple(...)`, because a frame must be immutable and a generator can only be looped over once.
+
 ## In the code
 
 - [`domain/font.py`](../../src/hotlapper/domain/font.py): `glyph_rects`
 - [`domain/menus.py`](../../src/hotlapper/domain/menus.py): `_chequer` and `_picture`, yielding boxes
-- [`adapters/pygame_display.py`](../../src/hotlapper/adapters/pygame_display.py): `present`
+- [`adapters/pygame_display.py`](../../src/hotlapper/adapters/pygame_display.py): `_draw_shapes`
 - [`domain/road.py`](../../src/hotlapper/domain/road.py): `visible_segments`, `_spans` and `_paintwork`
+- [`domain/cockpit.py`](../../src/hotlapper/domain/cockpit.py): `cockpit_shapes` and the parts it yields from
 - [`domain/standing.py`](../../src/hotlapper/domain/standing.py): `standing_sprites` and `_standing`
 - [`domain/hazard_view.py`](../../src/hotlapper/domain/hazard_view.py): `hazard_polygons` and `sparkles`, both fed by `_pieces`
 - [`domain/skyline.py`](../../src/hotlapper/domain/skyline.py): `_block` and `_mound`, yielding skyline columns

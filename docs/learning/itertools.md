@@ -36,7 +36,7 @@ for height, run in groupby(enumerate(heights), key=itemgetter(1)):
 
 ## Successive pairs: `pairwise`
 
-`pairwise([a, b, c])` gives `(a, b), (b, c)`. A test uses it to check each road strip against the one in front of it.
+`pairwise([a, b, c])` gives `(a, b), (b, c)`. The cockpit uses it to draw the trim: each pair of neighbouring points along the bodywork's top edge becomes one line. A test uses it to check each road strip against the one in front of it.
 
 ## Unzipping: `zip(*pairs)`
 
@@ -52,4 +52,5 @@ The road is drawn from the segments just ahead of the car, round and round the c
 - [`domain/race_view.py`](../../src/hotlapper/domain/race_view.py): `_skyline_boxes`
 - [`domain/standing.py`](../../src/hotlapper/domain/standing.py): `standing_sprites` for `attrgetter`
 - [`domain/hazard_view.py`](../../src/hotlapper/domain/hazard_view.py): `_furthest_first` for `itemgetter`, and `_Piece.middle` for unzipping
+- [`domain/cockpit.py`](../../src/hotlapper/domain/cockpit.py): `_bodywork` for `pairwise`
 - [`tests/test_race_view.py`](../../tests/test_race_view.py): `test_road_strips_run_near_to_far_each_wholly_above_the_last`

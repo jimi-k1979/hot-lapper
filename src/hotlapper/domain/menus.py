@@ -5,7 +5,7 @@ from typing import Final
 from hotlapper.domain.canvas import CANVAS_WIDTH
 from hotlapper.domain.car import CAR_ROSTER, Car, durability, pace
 from hotlapper.domain.circuit import Circuit
-from hotlapper.domain.font import ADVANCE, text_width
+from hotlapper.domain.font import ADVANCES, Font, text_width
 from hotlapper.domain.frame import Box, Line, MenuFrame, Pixel, Text
 from hotlapper.domain.palette import Colour
 
@@ -109,7 +109,9 @@ def circuit_select_frame(
         boxes.extend(_chequer(points[0]))
         if index == selected:
             boxes.extend(_outline(x + 2, 14, COLUMN_WIDTH - 4, 108, SELECTED))
-        name_lines = _wrap(circuit.name.upper(), (COLUMN_WIDTH - 8) // ADVANCE)
+        name_lines = _wrap(
+            circuit.name.upper(), (COLUMN_WIDTH - 8) // ADVANCES[Font.LARGE]
+        )
         texts.extend(
             _centred(line, 88 + 9 * row, _highlight(index == selected), centre)
             for row, line in enumerate(name_lines)

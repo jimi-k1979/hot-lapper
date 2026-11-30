@@ -3,7 +3,9 @@ from operator import itemgetter
 from typing import Final
 
 from hotlapper.domain.canvas import CANVAS_HEIGHT, CANVAS_WIDTH
+from hotlapper.domain.car import Car
 from hotlapper.domain.circuit import Circuit
+from hotlapper.domain.cockpit import cockpit_shapes, read_dashboard
 from hotlapper.domain.frame import Box, RaceFrame
 from hotlapper.domain.hazard_view import hazard_polygons, sparkles
 from hotlapper.domain.palette import Colour
@@ -22,7 +24,7 @@ PALE_BAND: Final = 8
 SKYLINE_DISTANCE: Final = 800
 
 
-def race_frame(circuit: Circuit, race: Race) -> RaceFrame:
+def race_frame(circuit: Circuit, car: Car, race: Race) -> RaceFrame:
     eye = road_height(circuit, race.distance) + EYE_HEIGHT
     base = HORIZON + round(eye * FOCAL_LENGTH / SKYLINE_DISTANCE)
     haze = base - PALE_BAND
@@ -32,6 +34,7 @@ def race_frame(circuit: Circuit, race: Race) -> RaceFrame:
         *_skyline_boxes(circuit, race, base),
         Box(0, HORIZON, CANVAS_WIDTH, CANVAS_HEIGHT - HORIZON, Colour.DARK_GREEN),
     ]
+    dashboard = read_dashboard(car, race)
     road = road_view(circuit, race.distance, race.lateral)
     return RaceFrame(
         boxes=tuple(boxes),
@@ -40,6 +43,8 @@ def race_frame(circuit: Circuit, race: Race) -> RaceFrame:
             *sparkles(circuit, race.distance, road),
             *standing_sprites(circuit, race.distance, road),
         ),
+        dashboard=dashboard,
+        cockpit=tuple(cockpit_shapes(car, dashboard, race.distance)),
     )
 
 

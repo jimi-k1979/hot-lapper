@@ -2,6 +2,7 @@ import pytest
 
 from hotlapper.adapters.circuit_loader import load_circuits
 from hotlapper.domain.canvas import CANVAS_WIDTH
+from hotlapper.domain.car import CAR_ROSTER
 from hotlapper.domain.circuit import (
     OUTER_LIMIT,
     Circuit,
@@ -21,7 +22,7 @@ from tests.fakes import make_circuit
 
 
 def sprites_at(circuit: Circuit, distance: float) -> list[Sprite]:
-    return list(race_frame(circuit, Race(distance=distance)).sprites)
+    return list(race_frame(circuit, CAR_ROSTER[0], Race(distance=distance)).sprites)
 
 
 def centre(sprite: Sprite) -> float:
@@ -107,7 +108,7 @@ def test_a_hill_hides_the_foot_of_scenery_beyond_it() -> None:
     [tree] = sprites_at(HILL, 200)
     crest = min(
         y
-        for polygon in race_frame(HILL, Race(distance=200)).polygons
+        for polygon in race_frame(HILL, CAR_ROSTER[0], Race(distance=200)).polygons
         for _, y in polygon.points
     )
 

@@ -1,10 +1,13 @@
+from dataclasses import replace
+
 import pygame
 
 from hotlapper.adapters.circuit_loader import load_circuits
 from hotlapper.adapters.pygame_display import PygameDisplay
 from hotlapper.adapters.pygame_keyboard import PygameKeyboard
+from hotlapper.domain.car import CAR_ROSTER
 from hotlapper.domain.controls import Command, Controls
-from hotlapper.domain.frame import RaceFrame, Sprite
+from hotlapper.domain.frame import Sprite
 from hotlapper.domain.menus import (
     TitleItem,
     car_select_frame,
@@ -24,7 +27,8 @@ def test_the_display_opens_draws_the_menus_and_closes() -> None:
         display.toggle_fullscreen()
         display.present(car_select_frame(0))
         [circuit, *_] = load_circuits()
-        display.present(race_frame(circuit, start_race(circuit)))
+        for car in CAR_ROSTER:
+            display.present(race_frame(circuit, car, start_race(circuit)))
         assert pygame.display.get_init()
 
     assert not pygame.display.get_init()
@@ -36,7 +40,9 @@ def test_the_display_draws_every_picture() -> None:
         for picture in Picture
     )
     with PygameDisplay() as display:
-        display.present(RaceFrame(boxes=(), polygons=(), sprites=sprites))
+        [circuit, *_] = load_circuits()
+        frame = race_frame(circuit, CAR_ROSTER[0], start_race(circuit))
+        display.present(replace(frame, sprites=sprites))
 
 
 def test_the_keyboard_turns_pygame_events_into_controls() -> None:
