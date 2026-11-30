@@ -33,7 +33,7 @@ COAST = Controls()
 THROTTLE = Controls(accelerate=True)
 # The 10 m road ends at 5 m: a 2 m car with 0.4 m tyres is off it past 4.4 m.
 JUST_ON, JUST_OFF = 4.39, 4.41
-OUTER_LIMIT = 11
+FURTHEST_LATERAL = 11
 FIVE_SECONDS = 5 * 60
 SLOW_LEFT = Controls(steer_left_slow=True)
 FAST_LEFT = Controls(steer_left_fast=True)
@@ -148,7 +148,7 @@ def test_the_car_is_off_the_road_once_a_whole_tyre_is_past_the_edge(side: int) -
 
 
 @pytest.mark.parametrize("speed", [30, 80])
-def test_the_grass_slows_the_car_heavily(speed: float) -> None:
+def test_going_off_the_road_slows_the_car_heavily(speed: float) -> None:
     def slowing(lateral: float) -> float:
         race = Race(distance=0, lateral=lateral, speed=speed, gear=3)
         return (speed - drive(race, COAST, FLAT, CAR, STEP).speed) / STEP
@@ -158,7 +158,7 @@ def test_the_grass_slows_the_car_heavily(speed: float) -> None:
 
 @pytest.mark.parametrize("start_speed", [0, 60])
 @pytest.mark.parametrize("car", CAR_ROSTER, ids=lambda car: car.name)
-def test_flat_out_in_first_on_the_grass_the_car_settles_at_roughly_30_to_40_mph(
+def test_flat_out_in_first_off_the_road_the_car_settles_at_roughly_30_to_40_mph(
     car: CarSpec, start_speed: float
 ) -> None:
     race = Race(distance=0, speed=start_speed)
@@ -176,13 +176,13 @@ def test_the_car_cannot_pass_the_outer_limit(controls: Controls, side: int) -> N
     race = Race(distance=IN_THE_CORNER, lateral=side * 10.99, speed=60)
     race = drive(race, controls, FLAT if controls != COAST else RIGHT_HANDER, CAR, STEP)
 
-    assert race.lateral == side * OUTER_LIMIT
+    assert race.lateral == side * FURTHEST_LATERAL
 
 
 def test_the_car_can_steer_back_from_the_outer_limit() -> None:
-    race = Race(distance=0, lateral=OUTER_LIMIT, speed=20)
+    race = Race(distance=0, lateral=FURTHEST_LATERAL, speed=20)
 
-    assert drive(race, FAST_LEFT, FLAT, CAR, STEP).lateral < OUTER_LIMIT
+    assert drive(race, FAST_LEFT, FLAT, CAR, STEP).lateral < FURTHEST_LATERAL
 
 
 def test_the_stranded_timer_counts_time_off_the_road_even_when_stopped() -> None:

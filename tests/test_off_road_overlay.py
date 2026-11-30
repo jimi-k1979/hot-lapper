@@ -15,13 +15,15 @@ from tests.fakes import Player, make_circuit
 
 ENTER = Command.CONFIRM
 CIRCUIT = make_circuit("Test Park", 1000)
-ON_THE_GRASS = 8
+OFF_THE_ROAD = 8
+# Half the 10 m road, less half the 2 m car, plus a 0.4 m tyre.
+OFF_THE_ROAD_FROM = 4.4
 OFF_ROAD_KEYS = Controls(steer_left_fast=True, accelerate=True)
 BACK_KEYS = Controls(steer_right_fast=True, accelerate=True)
 
 
 def overlay(timer: float, outcome: RaceOutcome | None = None) -> tuple[Shape, ...]:
-    race = Race(distance=0, lateral=ON_THE_GRASS, stranded_timer=timer, outcome=outcome)
+    race = Race(distance=0, lateral=OFF_THE_ROAD, stranded_timer=timer, outcome=outcome)
     return race_frame(CIRCUIT, CAR_ROSTER[0], race).overlay
 
 
@@ -107,7 +109,12 @@ def test_driving_off_and_back_on_clears_the_warning_and_the_timer(
     assert shown(player) == []
 
     player.hold(OFF_ROAD_KEYS)
-    drive_until(player, ["OFF THE ROAD"])
+    before = racing(player)
+    while shown(player) == [] and player.game.steps < 10 * 60:
+        before = racing(player)
+        player.wait(1)
+    assert shown(player) == ["OFF THE ROAD"]
+    assert abs(before.lateral) <= OFF_THE_ROAD_FROM < abs(racing(player).lateral)
     assert racing(player).stranded_timer > 0
 
     player.hold(BACK_KEYS)

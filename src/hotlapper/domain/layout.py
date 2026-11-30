@@ -1,8 +1,9 @@
+from collections.abc import Iterator
 from typing import Final
 
 from hotlapper.domain.canvas import CANVAS_WIDTH
 from hotlapper.domain.font import text_width
-from hotlapper.domain.frame import Box, Text
+from hotlapper.domain.frame import Box, Shape, Text
 from hotlapper.domain.palette import Colour
 
 CENTRE: Final = CANVAS_WIDTH // 2
@@ -21,3 +22,8 @@ def outline(x: int, y: int, width: int, height: int, colour: Colour) -> list[Box
         Box(x, y, 1, height, colour),
         Box(x + width - 1, y, 1, height, colour),
     ]
+
+
+def bar_back(x: int, y: int, width: int, height: int) -> Iterator[Shape]:
+    yield Box(x - 1, y - 1, width + 2, height + 2, Colour.LIGHT_GREY)
+    yield Box(x, y, width, height, Colour.BLACK)

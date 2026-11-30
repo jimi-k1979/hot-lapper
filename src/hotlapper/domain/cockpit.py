@@ -17,14 +17,13 @@ from hotlapper.domain.frame import (
     Shape,
     Text,
 )
+from hotlapper.domain.layout import CENTRE, bar_back
 from hotlapper.domain.palette import Colour
 from hotlapper.domain.race import Race
 
 MPH_PER_METRE_PER_SECOND: Final = 3600 / 1609.344
 FULL_SCALE_MPH: Final = 200
 DEGREES_PER_STEERING_STEP: Final = 35
-
-CENTRE: Final = CANVAS_WIDTH // 2
 
 BODYWORK_TOP: Final = 116
 BODYWORK_DROP: Final = 0.0014
@@ -183,7 +182,7 @@ def _dial(
 
 def _level(x: int, label: str, level: float, colour: Colour) -> Iterator[Shape]:
     filled = round(LEVEL_HEIGHT * level)
-    yield from _bar_back(x, LEVEL_Y, LEVEL_WIDTH, LEVEL_HEIGHT)
+    yield from bar_back(x, LEVEL_Y, LEVEL_WIDTH, LEVEL_HEIGHT)
     yield Box(x, LEVEL_Y + LEVEL_HEIGHT - filled, LEVEL_WIDTH, filled, colour)
     below = LEVEL_Y + LEVEL_HEIGHT + 4
     yield _label(label, x + LEVEL_WIDTH // 2, below, Colour.WHITE)
@@ -193,7 +192,7 @@ def _condition(position: int, label: str, harm: float) -> Iterator[Shape]:
     x = CONDITION_X + position * CONDITION_SPACING
     y = CONDITION_Y + 7
     yield Text(x, CONDITION_Y, label, Colour.WHITE, font=Font.SMALL)
-    yield from _bar_back(x, y, CONDITION_WIDTH, CONDITION_HEIGHT)
+    yield from bar_back(x, y, CONDITION_WIDTH, CONDITION_HEIGHT)
     filled = round(CONDITION_WIDTH * (1 - harm))
     yield Box(x, y, filled, CONDITION_HEIGHT, _warning(harm))
 
@@ -215,11 +214,6 @@ def _warning(severity: float) -> Colour:
     if severity < AMBER_FROM:
         return Colour.LIGHT_GREEN
     return Colour.AMBER if severity < RED_FROM else Colour.RED
-
-
-def _bar_back(x: int, y: int, width: int, height: int) -> Iterator[Shape]:
-    yield Box(x - 1, y - 1, width + 2, height + 2, Colour.LIGHT_GREY)
-    yield Box(x, y, width, height, Colour.BLACK)
 
 
 def _label(string: str, centre: int, y: int, colour: Colour) -> Text:

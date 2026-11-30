@@ -92,7 +92,7 @@ def drive(
         revs=revs,
         heat=_heat(race.heat, revs, car, dt),
     )
-    return _count_stranded(moved, circuit, dt)
+    return _check_stranded(moved, circuit, dt)
 
 
 def off_the_road(race: Race, circuit: Circuit) -> bool:
@@ -105,7 +105,7 @@ def at_the_limit(race: Race, circuit: Circuit, car: CarSpec) -> bool:
     return push > AT_THE_LIMIT_FROM * most_held
 
 
-def _count_stranded(race: Race, circuit: Circuit, dt: float) -> Race:
+def _check_stranded(race: Race, circuit: Circuit, dt: float) -> Race:
     timer = race.stranded_timer + dt if off_the_road(race, circuit) else 0
     outcome = RaceOutcome.STRANDED if timer > STRANDED_AFTER else None
     return replace(race, stranded_timer=timer, outcome=outcome)
@@ -158,8 +158,8 @@ def _heat(heat: float, revs: Revs, car: CarSpec, dt: float) -> float:
 
 
 def _steering(controls: Controls) -> int:
-    left = max(2 * controls.steer_left_fast, controls.steer_left_slow)
-    right = max(2 * controls.steer_right_fast, controls.steer_right_slow)
+    left = max(FASTEST_STEERING * controls.steer_left_fast, controls.steer_left_slow)
+    right = max(FASTEST_STEERING * controls.steer_right_fast, controls.steer_right_slow)
     return right - left
 
 

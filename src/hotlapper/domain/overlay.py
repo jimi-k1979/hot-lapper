@@ -3,7 +3,7 @@ from typing import Final
 
 from hotlapper.domain.canvas import CANVAS_WIDTH
 from hotlapper.domain.frame import Box, Shape
-from hotlapper.domain.layout import CENTRE, centred, outline
+from hotlapper.domain.layout import CENTRE, bar_back, centred, outline
 from hotlapper.domain.palette import Colour
 from hotlapper.domain.race import STRANDED_AFTER, Race, RaceOutcome
 
@@ -28,10 +28,9 @@ def _off_the_road(timer: float) -> Iterator[Shape]:
         yield from _border()
     yield centred("OFF THE ROAD", MESSAGE_Y, Colour.AMBER)
     x = CENTRE - BAR_WIDTH // 2
-    left = round(BAR_WIDTH * (1 - timer / STRANDED_AFTER))
-    yield Box(x - 1, BAR_Y - 1, BAR_WIDTH + 2, BAR_HEIGHT + 2, Colour.LIGHT_GREY)
-    yield Box(x, BAR_Y, BAR_WIDTH, BAR_HEIGHT, Colour.BLACK)
-    yield Box(x, BAR_Y, left, BAR_HEIGHT, Colour.RED)
+    remaining = round(BAR_WIDTH * (1 - timer / STRANDED_AFTER))
+    yield from bar_back(x, BAR_Y, BAR_WIDTH, BAR_HEIGHT)
+    yield Box(x, BAR_Y, remaining, BAR_HEIGHT, Colour.RED)
 
 
 def _border() -> Iterator[Shape]:
