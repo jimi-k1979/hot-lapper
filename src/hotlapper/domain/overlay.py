@@ -1,13 +1,12 @@
 from collections.abc import Iterator
 from typing import Final
 
-from hotlapper.domain.canvas import CANVAS_WIDTH
+from hotlapper.domain.canvas import CANVAS_HEIGHT, CANVAS_WIDTH
 from hotlapper.domain.frame import Box, Shape
 from hotlapper.domain.layout import CENTRE, bar_back, centred, outline
 from hotlapper.domain.palette import Colour
 from hotlapper.domain.race import STRANDED_AFTER, Race, RaceOutcome
 
-ROAD_VIEW_HEIGHT: Final = 128
 BORDER_THICKNESS: Final = 2
 FLASHES_PER_SECOND: Final = 2
 MESSAGE_Y: Final = 54
@@ -36,5 +35,5 @@ def _off_the_road(timer: float) -> Iterator[Shape]:
 def _border() -> Iterator[Shape]:
     for inset in range(BORDER_THICKNESS):
         width = CANVAS_WIDTH - 2 * inset
-        height = ROAD_VIEW_HEIGHT - 2 * inset
+        height = CANVAS_HEIGHT - 2 * inset
         yield from outline(inset, inset, width, height, Colour.AMBER)

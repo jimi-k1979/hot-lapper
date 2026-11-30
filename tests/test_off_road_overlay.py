@@ -3,7 +3,7 @@ from itertools import pairwise
 import pytest
 
 from hotlapper.application.screens import Racing
-from hotlapper.domain.canvas import CANVAS_WIDTH
+from hotlapper.domain.canvas import CANVAS_HEIGHT, CANVAS_WIDTH
 from hotlapper.domain.car import CAR_ROSTER
 from hotlapper.domain.controls import Command, Controls
 from hotlapper.domain.font import text_width
@@ -48,12 +48,13 @@ def test_off_the_road_a_message_shows_centred() -> None:
     assert 2 * text.x + text_width(text.string) == pytest.approx(CANVAS_WIDTH, abs=1)
 
 
-def test_an_amber_border_flashes_round_the_road_view() -> None:
+def test_an_amber_border_flashes_round_the_whole_screen() -> None:
     border = boxes(overlay(0.1), Colour.AMBER)
 
     assert min(box.x for box in border) == 0
     assert max(box.x + box.width for box in border) == CANVAS_WIDTH
     assert min(box.y for box in border) == 0
+    assert max(box.y + box.height for box in border) == CANVAS_HEIGHT
     shown = [bool(boxes(overlay(tenths / 10), Colour.AMBER)) for tenths in range(1, 50)]
     changes = sum(now != before for before, now in pairwise(shown))
     assert changes >= 10
