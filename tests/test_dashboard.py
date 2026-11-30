@@ -19,6 +19,12 @@ def start(car: int = 0) -> Player:
     return player
 
 
+def start_racing(car: int = 0) -> Player:
+    player = start(car)
+    player.wait_for_green()
+    return player
+
+
 def dashboard(player: Player) -> Dashboard:
     frame = player.frame
     assert isinstance(frame, RaceFrame)
@@ -32,7 +38,7 @@ def test_the_speed_dial_shows_mph() -> None:
 
 
 def test_the_speed_dial_follows_the_car() -> None:
-    player = start()
+    player = start_racing()
     assert dashboard(player).mph == 0
 
     player.hold(Controls(accelerate=True))
@@ -54,7 +60,7 @@ def test_the_speed_dial_follows_the_car() -> None:
     ],
 )
 def test_the_wheel_follows_the_steering_keys(controls: Controls, steering: int) -> None:
-    player = start()
+    player = start_racing()
     player.hold(controls)
     player.wait(A_FEW_TICKS)
 
@@ -62,7 +68,7 @@ def test_the_wheel_follows_the_steering_keys(controls: Controls, steering: int) 
 
 
 def test_the_wheel_centres_when_the_keys_are_released() -> None:
-    player = start()
+    player = start_racing()
     player.hold(Controls(steer_left_fast=True))
     player.wait(A_FEW_TICKS)
     player.hold(Controls())
@@ -85,7 +91,7 @@ def test_a_manual_car_starts_in_first_gear() -> None:
 
 
 def test_the_gear_keys_change_a_manual_cars_gear_one_at_a_time() -> None:
-    player = start(car=1)
+    player = start_racing(car=1)
     hubs = []
     for command in (Command.GEAR_UP, Command.GEAR_UP, Command.GEAR_DOWN):
         player.press(command)
@@ -114,7 +120,7 @@ def test_the_rev_dial_shows_the_revs_against_the_cars_redline(car: CarSpec) -> N
 
 
 def test_the_rev_dial_and_heat_bar_follow_the_engine() -> None:
-    player = start(car=2)
+    player = start_racing(car=2)
     idle = dashboard(player).revs
     player.hold(Controls(accelerate=True))
     player.wait(ONE_SECOND)

@@ -28,6 +28,12 @@ class SteeringRates:
 
 
 @dataclass(frozen=True, slots=True)
+class FreeRevRates:
+    rise: float
+    fall: float
+
+
+@dataclass(frozen=True, slots=True)
 class CarSpec:
     name: str
     colour: Colour
@@ -44,6 +50,8 @@ class CarSpec:
     steering_rates: SteeringRates
     ratios: tuple[float, ...]
     final_drive: float
+    free_revs: FreeRevRates
+    launch_time: float
     shift_points: ShiftPoints | None = None
 
     @property
@@ -54,6 +62,11 @@ class CarSpec:
     def max_revs(self) -> Revs:
         revs, _ = self.torque_curve[-1]
         return revs
+
+    @property
+    def highest_held_revs(self) -> Revs:
+        automatic = self.transmission is Transmission.AUTOMATIC
+        return self.redline if automatic else self.max_revs
 
     def torque_at(self, revs: Revs) -> NewtonMetres:
         for (low, low_torque), (high, high_torque) in pairwise(self.torque_curve):
@@ -83,6 +96,8 @@ CAR_ROSTER: Final = (
         steering_rates=SteeringRates(slow=2.5, fast=6),
         ratios=(2.8, 1.8, 1.3, 1.0),
         final_drive=3.1,
+        free_revs=FreeRevRates(rise=5000, fall=4000),
+        launch_time=1.2,
         shift_points=ShiftPoints(up=7000, down=3500),
     ),
     CarSpec(
@@ -101,6 +116,8 @@ CAR_ROSTER: Final = (
         steering_rates=SteeringRates(slow=3, fast=7),
         ratios=(2.8, 2.0, 1.5, 1.2, 1.0),
         final_drive=4.0,
+        free_revs=FreeRevRates(rise=8000, fall=6000),
+        launch_time=1.0,
     ),
     CarSpec(
         name="KESTREL",
@@ -118,6 +135,8 @@ CAR_ROSTER: Final = (
         steering_rates=SteeringRates(slow=3.5, fast=8),
         ratios=(2.8, 2.1, 1.65, 1.35, 1.15, 1.0),
         final_drive=4.5,
+        free_revs=FreeRevRates(rise=11000, fall=8000),
+        launch_time=0.8,
     ),
 )
 

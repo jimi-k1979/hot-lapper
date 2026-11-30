@@ -24,6 +24,7 @@ ONE_SECOND = 60
 def player() -> Player:
     player = Player([CIRCUIT])
     player.press(ENTER, ENTER, ENTER, ENTER)
+    player.wait_for_green()
     return player
 
 
@@ -39,7 +40,9 @@ def race_view(player: Player) -> RaceFrame:
     return frame
 
 
-def test_confirming_a_car_starts_the_race_on_pole_position(player: Player) -> None:
+def test_confirming_a_car_starts_the_race_on_pole_position() -> None:
+    player = Player([CIRCUIT])
+    player.press(ENTER, ENTER, ENTER, ENTER)
     pole = CIRCUIT.grid[0]
 
     assert pole.at - GRID_BOX_LENGTH < race(player).distance < pole.at
@@ -130,6 +133,7 @@ def test_scenery_and_hazards_come_closer_as_the_car_drives() -> None:
     )
     player = Player([circuit])
     player.press(ENTER, ENTER, ENTER, ENTER)
+    player.wait_for_green()
     before = race_view(player).sprites
     player.hold(Controls(accelerate=True))
     player.wait(3 * ONE_SECOND)
