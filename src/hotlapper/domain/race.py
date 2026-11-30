@@ -34,6 +34,8 @@ FULL_STEERING_SPEED: Final = 10.0
 LEAST_STEERING: Final = 0.1
 FASTEST_STEERING: Final = 2
 AT_THE_LIMIT_FROM: Final = 0.85
+RED_LIGHTS: Final = 3
+LIGHT_INTERVAL: Final = 1.0
 
 
 class RaceOutcome(Enum):
@@ -54,13 +56,20 @@ class Race:
     engine_wear: float = 0
     tyre_wear: float = 0
     body_damage: float = 0
+    until_green: float = 0
+    launch_left: float = 0
+    clock: float = 0
     stranded_timer: float = 0
     outcome: RaceOutcome | None = None
 
 
 def start_race(circuit: Circuit) -> Race:
     pole = circuit.grid[0]
-    return Race(distance=pole.at - GRID_BOX_LENGTH / 2, lateral=pole.across)
+    return Race(
+        distance=pole.at - GRID_BOX_LENGTH / 2,
+        lateral=pole.across,
+        until_green=RED_LIGHTS * LIGHT_INTERVAL,
+    )
 
 
 def drive(
@@ -68,14 +77,22 @@ def drive(
 ) -> Race:
     if race.outcome is not None:
         return race
+    if race.until_green > 0:
+        return _hold(race, controls, car, dt)
     gear = _gear(race, controls, car)
     segment = circuit.segment_at(race.distance)
-    force = _driving_force(car, gear, race.speed, segment.gradient, controls)
+    launching = race.launch_left > 0
+    pulling_revs = race.revs if launching else _revs(car, gear, race.speed)
+    force = _driving_force(
+        car, gear, pulling_revs, race.speed, segment.gradient, controls
+    )
     if off_the_road(race, circuit):
         force -= min(GRASS_DRAG * race.speed**2, MOST_GRASS_DRAG)
     braking = car.braking if controls.brake else 0
     speed = max(0.0, race.speed + (force / CAR_MASS - braking) * dt)
     revs = _revs(car, gear, speed)
+    if launching:
+        revs = _launch_revs(race, revs, dt)
     travelled = speed * dt
     limit = circuit.width / 2 + OUTER_LIMIT
     steering = _steering(controls)
@@ -83,6 +100,8 @@ def drive(
     lateral = race.lateral + sideways * dt
     moved = replace(
         race,
+        launch_left=max(0.0, race.launch_left - dt),
+        clock=race.clock + dt,
         distance=(race.distance + travelled) % circuit.length,
         lateral=max(-limit, min(lateral, limit)),
         speed=speed,
@@ -93,6 +112,20 @@ def drive(
         heat=_heat(race.heat, revs, car, dt),
     )
     return _check_stranded(moved, circuit, dt)
+
+
+def _hold(race: Race, controls: Controls, car: CarSpec, dt: float) -> Race:
+    if _throttle_on(controls):
+        revs = min(race.revs + car.free_revs.rise * dt, car.most_free_revs)
+    else:
+        revs = max(race.revs - car.free_revs.fall * dt, IDLE_REVS)
+    return replace(
+        race,
+        until_green=max(0.0, race.until_green - dt),
+        launch_left=car.launch_time,
+        revs=revs,
+        heat=_heat(race.heat, revs, car, dt),
+    )
 
 
 def off_the_road(race: Race, circuit: Circuit) -> bool:
@@ -135,10 +168,14 @@ def _automatic_gear(race: Race, car: CarSpec, shift: ShiftPoints) -> int:
 
 
 def _driving_force(
-    car: CarSpec, gear: int, speed: float, gradient: float, controls: Controls
+    car: CarSpec,
+    gear: int,
+    revs: Revs,
+    speed: float,
+    gradient: float,
+    controls: Controls,
 ) -> Newtons:
-    revs = _revs(car, gear, speed)
-    if controls.accelerate and not controls.brake:
+    if _throttle_on(controls):
         engine = car.torque_at(revs) * car.gearing(gear) / TYRE_RADIUS
     else:
         engine = -car.engine_braking * revs / car.max_revs
@@ -146,9 +183,18 @@ def _driving_force(
     return engine - car.drag * speed**2 - ROLLING_DRAG - hill
 
 
+def _throttle_on(controls: Controls) -> bool:
+    return controls.accelerate and not controls.brake
+
+
 def _revs(car: CarSpec, gear: int, speed: float) -> Revs:
     wheel_revs = speed * 60 / (2 * math.pi * TYRE_RADIUS)
     return max(IDLE_REVS, wheel_revs * car.gearing(gear))
+
+
+def _launch_revs(race: Race, road_revs: Revs, dt: float) -> Revs:
+    blend = min(dt / race.launch_left, 1.0)
+    return race.revs + (road_revs - race.revs) * blend
 
 
 def _heat(heat: float, revs: Revs, car: CarSpec, dt: float) -> float:

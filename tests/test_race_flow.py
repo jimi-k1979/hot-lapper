@@ -24,6 +24,7 @@ ONE_SECOND = 60
 def player() -> Player:
     player = Player([CIRCUIT])
     player.press(ENTER, ENTER, ENTER, ENTER)
+    player.wait_for_green()
     return player
 
 
@@ -130,6 +131,7 @@ def test_scenery_and_hazards_come_closer_as_the_car_drives() -> None:
     )
     player = Player([circuit])
     player.press(ENTER, ENTER, ENTER, ENTER)
+    player.wait_for_green()
     before = race_view(player).sprites
     player.hold(Controls(accelerate=True))
     player.wait(3 * ONE_SECOND)

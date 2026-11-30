@@ -42,6 +42,10 @@ def make_circuit(
     )
 
 
+# Three lights a second apart, plus a step for rounding.
+START_SEQUENCE_STEPS = 3 * 60 + 1
+
+
 class FakeClock:
     def __init__(self) -> None:
         self._now: Seconds = 0.0
@@ -97,6 +101,9 @@ class Player:
     def wait(self, steps: int) -> None:
         for _ in range(steps):
             self._tick()
+
+    def wait_for_green(self) -> None:
+        self.wait(START_SEQUENCE_STEPS)
 
     def _tick(self) -> None:
         self._clock.advance(STEP)

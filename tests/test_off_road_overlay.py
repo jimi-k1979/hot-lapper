@@ -38,7 +38,7 @@ def boxes(shapes: tuple[Shape, ...], colour: Colour) -> list[Box]:
 
 
 def test_there_is_no_overlay_on_the_road() -> None:
-    assert race_frame(CIRCUIT, CAR_ROSTER[0], Race(distance=0)).overlay == ()
+    assert race_frame(CIRCUIT, CAR_ROSTER[0], Race(distance=0, clock=60)).overlay == ()
 
 
 def test_off_the_road_a_message_shows_centred() -> None:
@@ -81,6 +81,7 @@ def test_stranded_replaces_the_warning_when_the_timer_runs_out() -> None:
 def player() -> Player:
     player = Player([CIRCUIT])
     player.press(ENTER, ENTER, ENTER, ENTER)
+    player.wait_for_green()
     return player
 
 
