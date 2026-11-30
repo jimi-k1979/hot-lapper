@@ -129,6 +129,10 @@ class Segment:
     end_height: Metres
     light_band: bool
 
+    @property
+    def gradient(self) -> float:
+        return (self.end_height - self.height) / SEGMENT_LENGTH
+
 
 @dataclass(frozen=True, slots=True)
 class Circuit:
@@ -217,7 +221,7 @@ def _segments(sections: Sequence[Section]) -> tuple[Segment, ...]:
                 end_height=base + _eased_climb(section, far),
                 light_band=number // BAND_SEGMENTS % 2 == 0,
             )
-            if abs(segment.end_height - segment.height) > MAX_GRADIENT * SEGMENT_LENGTH:
+            if abs(segment.gradient) > MAX_GRADIENT:
                 raise CircuitDataError(
                     f"sections[{index}].climb", "is steeper than the gradient cap"
                 )

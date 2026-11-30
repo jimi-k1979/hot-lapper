@@ -1,8 +1,13 @@
 from dataclasses import dataclass
 from enum import StrEnum, auto
+from itertools import pairwise
 from typing import Final
 
 from hotlapper.domain.palette import Colour
+
+type Revs = float
+type NewtonMetres = float
+type Newtons = float
 
 
 class Transmission(StrEnum):
@@ -11,60 +16,103 @@ class Transmission(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class Car:
+class ShiftPoints:
+    up: Revs
+    down: Revs
+
+
+@dataclass(frozen=True, slots=True)
+class CarSpec:
     name: str
-    transmission: Transmission
     colour: Colour
     trim: Colour
     description: str
     target_lap_seconds: float
     target_tyre_life_km: float
-    redline: float
-    max_revs: float
+    redline: Revs
+    torque_curve: tuple[tuple[Revs, NewtonMetres], ...]
+    drag: float
+    engine_braking: Newtons
+    braking: float
+    ratios: tuple[float, ...]
+    final_drive: float
+    shift_points: ShiftPoints | None = None
+
+    @property
+    def transmission(self) -> Transmission:
+        return Transmission.AUTOMATIC if self.shift_points else Transmission.MANUAL
+
+    @property
+    def max_revs(self) -> Revs:
+        revs, _ = self.torque_curve[-1]
+        return revs
+
+    def torque_at(self, revs: Revs) -> NewtonMetres:
+        for (low, low_torque), (high, high_torque) in pairwise(self.torque_curve):
+            if revs < high:
+                along = (revs - low) / (high - low)
+                return low_torque + (high_torque - low_torque) * along
+        return 0
+
+    def gearing(self, gear: int) -> float:
+        return self.ratios[gear - 1] * self.final_drive
 
 
 CAR_ROSTER: Final = (
-    Car(
+    CarSpec(
         name="STALWART",
-        transmission=Transmission.AUTOMATIC,
         colour=Colour.TEAL,
         trim=Colour.LIGHT_GREY,
         description="TOUGH AND SIMPLE: IT CHANGES GEAR ITSELF",
         target_lap_seconds=95,
         target_tyre_life_km=120,
         redline=8000,
-        max_revs=9000,
+        torque_curve=((0, 130), (3000, 180), (6000, 185), (8000, 145), (9000, 0)),
+        drag=0.25,
+        engine_braking=900,
+        braking=20,
+        ratios=(2.8, 1.8, 1.3, 1.0),
+        final_drive=3.1,
+        shift_points=ShiftPoints(up=7000, down=3500),
     ),
-    Car(
+    CarSpec(
         name="MERIDIAN",
-        transmission=Transmission.MANUAL,
         colour=Colour.RED,
         trim=Colour.AMBER,
         description="QUICK AND FORGIVING IN EQUAL MEASURE",
         target_lap_seconds=77,
         target_tyre_life_km=80,
         redline=10000,
-        max_revs=11000,
+        torque_curve=((0, 125), (4000, 190), (8000, 200), (10000, 165), (11000, 0)),
+        drag=0.3,
+        engine_braking=1200,
+        braking=25,
+        ratios=(2.8, 2.0, 1.5, 1.2, 1.0),
+        final_drive=4.0,
     ),
-    Car(
+    CarSpec(
         name="KESTREL",
-        transmission=Transmission.MANUAL,
         colour=Colour.BLUE,
         trim=Colour.SKY,
         description="BLISTERING PACE FOR A PERFECT DRIVER",
         target_lap_seconds=70,
         target_tyre_life_km=50,
         redline=11500,
-        max_revs=12500,
+        torque_curve=((0, 135), (5000, 215), (9500, 240), (11500, 205), (12500, 0)),
+        drag=0.4,
+        engine_braking=1500,
+        braking=30,
+        ratios=(2.8, 2.1, 1.65, 1.35, 1.15, 1.0),
+        final_drive=4.5,
     ),
 )
 
 
-def pace(car: Car) -> float:
+def pace(car: CarSpec) -> float:
     fastest = min(other.target_lap_seconds for other in CAR_ROSTER)
     return fastest / car.target_lap_seconds
 
 
-def durability(car: Car) -> float:
+def durability(car: CarSpec) -> float:
     longest = max(other.target_tyre_life_km for other in CAR_ROSTER)
     return car.target_tyre_life_km / longest

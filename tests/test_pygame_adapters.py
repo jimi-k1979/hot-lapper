@@ -56,6 +56,8 @@ def test_the_keyboard_turns_pygame_events_into_controls() -> None:
             pygame.K_RETURN,
             pygame.K_ESCAPE,
             pygame.K_F11,
+            pygame.K_j,
+            pygame.K_l,
             pygame.K_z,
         ]:
             pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
@@ -70,6 +72,8 @@ def test_the_keyboard_turns_pygame_events_into_controls() -> None:
                 Command.CONFIRM,
                 Command.BACK,
                 Command.FULLSCREEN,
+                Command.GEAR_DOWN,
+                Command.GEAR_UP,
                 Command.QUIT,
             )
         )

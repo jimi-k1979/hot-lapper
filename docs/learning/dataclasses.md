@@ -23,7 +23,9 @@ The loop uses `replace` to clear the edge commands after the first step: `replac
 
 A frozen dataclass instance can be a field's default, as in `choices: Choices = Choices()`. Dataclasses refuse mutable defaults such as a list, because every instance would share the one object, but a frozen instance can never change, so sharing it is safe.
 
-A frozen dataclass can still have values that are worked out rather than stored. `@property` makes a method read like an attribute. `circuit.length` is worked out from the segments each time, so it can never disagree with them.
+A frozen dataclass can still have values that are worked out rather than stored. `@property` makes a method read like an attribute. `circuit.length` is worked out from the segments each time, so it can never disagree with them. A car's `max_revs` is likewise read from the last point of its torque curve, where the torque reaches zero.
+
+A property can also rule out combinations that make no sense. Only an automatic has shift points, so `CarSpec` stores `shift_points: ShiftPoints | None = None` and works out `transmission` from it. If both were stored, a manual with shift points could be created by mistake. Checking `car.shift_points is not None` also tells mypy that it is a `ShiftPoints` from there on. Fields with defaults must come after those without, so `shift_points` is the last field.
 
 ## In the code
 
@@ -31,7 +33,7 @@ A frozen dataclass can still have values that are worked out rather than stored.
 - [`domain/frame.py`](../../src/hotlapper/domain/frame.py): the shapes, `Dashboard`, `MenuFrame` and `RaceFrame`
 - [`domain/race.py`](../../src/hotlapper/domain/race.py): `Race`, and `replace` in `drive`
 - [`domain/road.py`](../../src/hotlapper/domain/road.py): `RoadView`, a frozen dataclass with a method, `spot`, that says where a point on the ground appears
-- [`domain/car.py`](../../src/hotlapper/domain/car.py): `Car` and the car roster
+- [`domain/car.py`](../../src/hotlapper/domain/car.py): `CarSpec`, its `max_revs` and `transmission` properties, `ShiftPoints` and the car roster
 - [`application/screens.py`](../../src/hotlapper/application/screens.py): the screen states and the `Choices` they carry
-- [`domain/circuit.py`](../../src/hotlapper/domain/circuit.py): `Straight`, `Corner`, `Segment` and `Circuit`, whose `length` is a `@property` worked out from its segments
+- [`domain/circuit.py`](../../src/hotlapper/domain/circuit.py): `Straight`, `Corner`, `Segment` and `Circuit`, whose `length` is a `@property` worked out from its segments, as a segment's `gradient` is from its heights
 - [`application/loop.py`](../../src/hotlapper/application/loop.py): `replace`
