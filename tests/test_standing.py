@@ -16,7 +16,7 @@ from hotlapper.domain.palette import Colour
 from hotlapper.domain.pictures import PICTURES, Picture
 from hotlapper.domain.race import Race
 from hotlapper.domain.race_view import race_frame
-from hotlapper.domain.roadside import SCENERY_PICTURES, SIZES
+from hotlapper.domain.standing import SCENERY_PICTURES, SIZES
 from tests.fakes import make_circuit
 
 
@@ -141,7 +141,7 @@ def test_corner_arrows_point_into_the_corner_from_its_outside(
     turn: Side, picture: Picture, outside: int
 ) -> None:
     circuit = make_circuit(
-        "Bend Park",
+        "Corner Park",
         sections=[
             Straight(length=500),
             Corner(turn=turn, radius=100, enter=20, hold=60, leave=20),
@@ -170,7 +170,7 @@ def test_the_left_arrow_is_the_right_arrow_mirrored() -> None:
 
 def test_arrows_are_drawn_among_the_scenery_back_to_front() -> None:
     circuit = make_circuit(
-        "Bend Park",
+        "Corner Park",
         sections=[
             Straight(length=500),
             Corner(turn=Side.RIGHT, radius=100, enter=20, hold=60, leave=20),
@@ -191,3 +191,21 @@ def test_packaged_scenery_stands_wholly_beyond_the_outer_limit() -> None:
             width, _ = SIZES[SCENERY_PICTURES[item.kind]]
             nearest_edge = abs(item.across) - width / 2
             assert nearest_edge > circuit.width / 2 + OUTER_LIMIT
+
+
+def test_scenery_does_not_blink_where_the_road_turns_side_on() -> None:
+    circuit = make_circuit(
+        "Chicane Park",
+        sections=[
+            Straight(length=300),
+            Corner(turn=Side.LEFT, radius=30, enter=10, hold=35, leave=10),
+            Straight(length=15),
+            Corner(turn=Side.RIGHT, radius=28, enter=10, hold=45, leave=10),
+            Straight(length=565),
+        ],
+        scenery=[Scenery(SceneryKind.TREE, at=410, across=-20)],
+    )
+
+    for step in range(200):
+        pictures = [sprite.picture for sprite in sprites_at(circuit, 330 + step / 4)]
+        assert Picture.TREE in pictures

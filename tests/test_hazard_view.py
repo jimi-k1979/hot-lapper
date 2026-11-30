@@ -3,11 +3,13 @@ from collections.abc import Sequence
 import pytest
 
 from hotlapper.domain.circuit import (
+    Corner,
     Hazard,
     HazardKind,
     Scenery,
     SceneryKind,
     Section,
+    Side,
     Straight,
 )
 from hotlapper.domain.frame import Polygon, RaceFrame
@@ -137,6 +139,7 @@ def test_every_glinting_shard_has_a_sparkle_cross_on_it() -> None:
     assert len(frame.sprites) == len(glinting)
     for sparkle, shard in zip(frame.sprites, glinting, strict=True):
         assert sparkle.picture is Picture.SPARKLE
+        assert sparkle.y + sparkle.height <= sparkle.hidden_below
         xs, ys = zip(*shard.points, strict=True)
         assert min(xs) - 1 <= sparkle.x + sparkle.width // 2 <= max(xs) + 1
         assert min(ys) - 1 <= sparkle.y + sparkle.height // 2 <= max(ys) + 1
@@ -165,3 +168,18 @@ def test_rocks_and_scenery_are_drawn_back_to_front_together() -> None:
     first, *rocks, last = [sprite.picture for sprite in frame.sprites]
     assert (first, last) == (Picture.TREE, Picture.BUSH)
     assert set(rocks) == {Picture.ROCK}
+
+
+@pytest.mark.parametrize("kind", HazardKind)
+def test_no_hazard_is_drawn_past_where_the_road_turns_side_on(
+    kind: HazardKind,
+) -> None:
+    hairpin: list[Section] = [
+        Straight(length=300),
+        Corner(turn=Side.LEFT, radius=30, enter=10, hold=80, leave=10),
+        Straight(length=600),
+    ]
+    hazard = Hazard(kind, at=380, across=0, length=5, width=3)
+
+    bare = frame_of(distance=290, sections=hairpin)
+    assert frame_of(hazard, distance=290, sections=hairpin) == bare

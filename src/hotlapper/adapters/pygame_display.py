@@ -41,9 +41,14 @@ def whole_scale(width: int, height: int) -> int:
     return max(1, min(width // CANVAS_WIDTH, height // CANVAS_HEIGHT))
 
 
-def _picture_surface(pixels: Pixels) -> pygame.Surface:
-    surface = pygame.Surface((len(pixels[0]), len(pixels)), depth=8)
+def _indexed_surface(width: int, height: int) -> pygame.Surface:
+    surface = pygame.Surface((width, height), depth=8)
     surface.set_palette([EARTHY[colour] for colour in Colour])
+    return surface
+
+
+def _picture_surface(pixels: Pixels) -> pygame.Surface:
+    surface = _indexed_surface(len(pixels[0]), len(pixels))
     surface.set_colorkey(TRANSPARENT)
     for y, row in enumerate(pixels):
         for x, colour in enumerate(row):
@@ -55,8 +60,7 @@ class PygameDisplay:
     def __init__(self) -> None:
         self._fullscreen = False
         self._pacer = pygame.time.Clock()
-        self._canvas = pygame.Surface((CANVAS_WIDTH, CANVAS_HEIGHT), depth=8)
-        self._canvas.set_palette([EARTHY[colour] for colour in Colour])
+        self._canvas = _indexed_surface(CANVAS_WIDTH, CANVAS_HEIGHT)
         self._pictures = {
             picture: _picture_surface(pixels) for picture, pixels in PICTURES.items()
         }

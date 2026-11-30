@@ -46,9 +46,10 @@ class _Standing:
     picture: Picture
     ahead: Metres
     across: Metres
+    on_road: bool = False
 
 
-def roadside_sprites(
+def standing_sprites(
     circuit: Circuit, distance: Metres, road: RoadView
 ) -> Iterator[Sprite]:
     standing = _standing(circuit, distance)
@@ -73,13 +74,15 @@ def _standing(circuit: Circuit, distance: Metres) -> Iterator[_Standing]:
                     Picture.ROCK,
                     (at - distance) % circuit.length,
                     hazard.across + across * hazard.width,
+                    on_road=True,
                 )
 
 
 def _sprite(item: _Standing, road: RoadView) -> Sprite | None:
     if item.ahead < NEAR_PLANE:
         return None
-    spot = road.spot(item.ahead, item.across)
+    place = road.spot_on_road if item.on_road else road.spot
+    spot = place(item.ahead, item.across)
     if spot is None:
         return None
     metres_wide, metres_high = SIZES[item.picture]

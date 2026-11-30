@@ -15,8 +15,8 @@ from hotlapper.domain.road import (
     road_height,
     road_view,
 )
-from hotlapper.domain.roadside import roadside_sprites
 from hotlapper.domain.skyline import SKYLINES
+from hotlapper.domain.standing import standing_sprites
 
 PALE_BAND: Final = 8
 SKYLINE_DISTANCE: Final = 800
@@ -38,7 +38,7 @@ def race_frame(circuit: Circuit, race: Race) -> RaceFrame:
         polygons=(*road.polygons, *hazard_polygons(circuit, race.distance, road)),
         sprites=(
             *sparkles(circuit, race.distance, road),
-            *roadside_sprites(circuit, race.distance, road),
+            *standing_sprites(circuit, race.distance, road),
         ),
     )
 

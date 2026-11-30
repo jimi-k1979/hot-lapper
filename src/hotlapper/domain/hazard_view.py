@@ -100,33 +100,33 @@ PIECES: Final[Mapping[HazardKind, tuple[_Piece, ...]]] = {
 def hazard_polygons(
     circuit: Circuit, distance: Metres, road: RoadView
 ) -> Iterator[Polygon]:
-    for hazard, ahead in _furthest_first(circuit, distance):
-        for number, piece in enumerate(PIECES[hazard.kind]):
-            spots = [_spot(hazard, ahead, point, road) for point in piece.outline]
-            polygon = _polygon(
-                spots,
-                Colour.WHITE
-                if _glints(hazard.kind, number, distance)
-                else piece.colour,
-            )
-            if polygon is not None:
-                yield polygon
+    for hazard, ahead, piece, glints in _pieces(circuit, distance):
+        spots = [_spot(hazard, ahead, point, road) for point in piece.outline]
+        polygon = _polygon(spots, Colour.WHITE if glints else piece.colour)
+        if polygon is not None:
+            yield polygon
 
 
 def sparkles(circuit: Circuit, distance: Metres, road: RoadView) -> Iterator[Sprite]:
+    for hazard, ahead, piece, glints in _pieces(circuit, distance):
+        spot = _spot(hazard, ahead, piece.middle, road) if glints else None
+        if spot is not None and spot.y <= spot.hidden_below:
+            yield Sprite(
+                Picture.SPARKLE,
+                round(spot.x) - SPARKLE_SIZE // 2,
+                round(spot.y) - SPARKLE_SIZE // 2,
+                SPARKLE_SIZE,
+                SPARKLE_SIZE,
+                hidden_below=CANVAS_HEIGHT,
+            )
+
+
+def _pieces(
+    circuit: Circuit, distance: Metres
+) -> Iterator[tuple[Hazard, Metres, _Piece, bool]]:
     for hazard, ahead in _furthest_first(circuit, distance):
         for number, piece in enumerate(PIECES[hazard.kind]):
-            if _glints(hazard.kind, number, distance):
-                spot = _spot(hazard, ahead, piece.middle, road)
-                if spot is not None and spot.y <= spot.hidden_below:
-                    yield Sprite(
-                        Picture.SPARKLE,
-                        round(spot.x) - SPARKLE_SIZE // 2,
-                        round(spot.y) - SPARKLE_SIZE // 2,
-                        SPARKLE_SIZE,
-                        SPARKLE_SIZE,
-                        round(spot.hidden_below),
-                    )
+            yield hazard, ahead, piece, _glints(hazard.kind, number, distance)
 
 
 def _furthest_first(circuit: Circuit, distance: Metres) -> list[tuple[Hazard, Metres]]:
@@ -147,7 +147,7 @@ def _spot(
     hazard: Hazard, ahead: Metres, point: PatchPoint, road: RoadView
 ) -> Spot | None:
     along, across = point
-    return road.spot(
+    return road.spot_on_road(
         max(NEAR_PLANE, ahead + along * hazard.length),
         hazard.across + across * hazard.width,
     )
