@@ -7,6 +7,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from hotlapper.domain.canvas import CANVAS_HEIGHT, CANVAS_WIDTH
+from hotlapper.domain.car import CAR_ROSTER
 from hotlapper.domain.circuit import Circuit, Corner, Side, Straight
 from hotlapper.domain.frame import Polygon, RaceFrame
 from hotlapper.domain.palette import Colour
@@ -48,8 +49,11 @@ HAIRPIN = make_circuit(
 )
 
 
-def frame_at(circuit: Circuit, distance: float, **race: float) -> RaceFrame:
-    return race_frame(circuit, Race(distance=distance, **race))
+def frame_at(
+    circuit: Circuit, distance: float, lateral: float = 0, heading: float = 0
+) -> RaceFrame:
+    race = Race(distance=distance, lateral=lateral, heading=heading)
+    return race_frame(circuit, CAR_ROSTER[0], race)
 
 
 def road(frame: RaceFrame) -> list[Polygon]:

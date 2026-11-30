@@ -1,13 +1,19 @@
 from collections.abc import Iterator, Mapping
+from enum import Enum, auto
 from typing import Final
 
 type Rect = tuple[int, int, int, int]
+type Glyph = tuple[str, ...]
 
-GLYPH_WIDTH: Final = 5
-GLYPH_HEIGHT: Final = 7
-ADVANCE: Final = GLYPH_WIDTH + 1
 
-_GLYPHS: Final = """
+class Font(Enum):
+    LARGE = auto()
+    SMALL = auto()
+
+
+ADVANCES: Final = {Font.LARGE: 6, Font.SMALL: 4}
+
+_LARGE: Final = """
 A .###. #...# #...# ##### #...# #...# #...#
 B ####. #...# #...# ####. #...# #...# ####.
 C .###. #...# #.... #.... #.... #...# .###.
@@ -53,23 +59,69 @@ Z ##### ....# ...#. ..#.. .#... #.... #####
 / ....# ....# ...#. ..#.. .#... #.... #....
 """
 
-GLYPHS: Final[Mapping[str, tuple[str, ...]]] = {
-    " ": ("." * GLYPH_WIDTH,) * GLYPH_HEIGHT,
-    **{
+_SMALL: Final = """
+A .#. #.# ### #.# #.#
+B ##. #.# ##. #.# ##.
+C .## #.. #.. #.. .##
+D ##. #.# #.# #.# ##.
+E ### #.. ##. #.. ###
+F ### #.. ##. #.. #..
+G .## #.. #.# #.# .##
+H #.# #.# ### #.# #.#
+I ### .#. .#. .#. ###
+J ..# ..# ..# #.# .#.
+K #.# #.# ##. #.# #.#
+L #.. #.. #.. #.. ###
+M #.# ### ### #.# #.#
+N ##. #.# #.# #.# #.#
+O .#. #.# #.# #.# .#.
+P ##. #.# ##. #.. #..
+Q .#. #.# #.# ##. .##
+R ##. #.# ##. #.# #.#
+S .## #.. .#. ..# ##.
+T ### .#. .#. .#. .#.
+U #.# #.# #.# #.# ###
+V #.# #.# #.# #.# .#.
+W #.# #.# ### ### #.#
+X #.# #.# .#. #.# #.#
+Y #.# #.# .#. .#. .#.
+Z ### ..# .#. #.. ###
+0 ### #.# #.# #.# ###
+1 .#. ##. .#. .#. ###
+2 ##. ..# .#. #.. ###
+3 ##. ..# .#. ..# ##.
+4 #.# #.# ### ..# ..#
+5 ### #.. ##. ..# ##.
+6 .## #.. ### #.# ###
+7 ### ..# .#. .#. .#.
+8 ### #.# ### #.# ###
+9 ### #.# ### ..# ##.
+"""
+
+
+def _glyphs(art: str) -> dict[str, Glyph]:
+    return {
         char: tuple(rows)
-        for char, *rows in (line.split() for line in _GLYPHS.strip().splitlines())
-    },
+        for char, *rows in (line.split() for line in art.strip().splitlines())
+    }
+
+
+FONTS: Final[Mapping[Font, Mapping[str, Glyph]]] = {
+    Font.LARGE: {" ": ("." * 5,) * 7, **_glyphs(_LARGE)},
+    Font.SMALL: _glyphs(_SMALL),
 }
 
 
-def text_width(string: str, scale: int = 1) -> int:
-    return (len(string) * ADVANCE - 1) * scale
+def text_width(string: str, scale: int = 1, font: Font = Font.LARGE) -> int:
+    return (len(string) * ADVANCES[font] - 1) * scale
 
 
-def glyph_rects(string: str, x: int, y: int, scale: int = 1) -> Iterator[Rect]:
+def glyph_rects(
+    string: str, x: int, y: int, scale: int = 1, font: Font = Font.LARGE
+) -> Iterator[Rect]:
     for index, char in enumerate(string):
-        left = x + index * ADVANCE * scale
-        for row, bits in enumerate(GLYPHS[char]):
+        left = x + index * ADVANCES[font] * scale
+        for row, bits in enumerate(FONTS[font][char]):
             for column, bit in enumerate(bits):
                 if bit == "#":
                     yield (left + column * scale, y + row * scale, scale, scale)

@@ -2,6 +2,7 @@ from collections.abc import Sequence
 
 import pytest
 
+from hotlapper.domain.car import CAR_ROSTER
 from hotlapper.domain.circuit import (
     Corner,
     Hazard,
@@ -39,7 +40,7 @@ def frame_of(
     scenery: Sequence[Scenery] = (),
 ) -> RaceFrame:
     circuit = make_circuit("Park", sections=sections, hazards=hazards, scenery=scenery)
-    return race_frame(circuit, Race(distance=distance))
+    return race_frame(circuit, CAR_ROSTER[0], Race(distance=distance))
 
 
 def painted(

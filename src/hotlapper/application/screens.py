@@ -177,4 +177,4 @@ def frame_for(screen: Screen, circuits: Sequence[Circuit]) -> Frame:
         case CarSelect(choices=choices):
             return car_select_frame(choices.car)
         case Racing(choices=choices, race=race):
-            return race_frame(circuits[choices.circuit], race)
+            return race_frame(circuits[choices.circuit], CAR_ROSTER[choices.car], race)

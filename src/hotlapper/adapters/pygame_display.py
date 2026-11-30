@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from types import TracebackType
 from typing import Final, Self, assert_never
 
@@ -6,7 +6,18 @@ import pygame
 
 from hotlapper.domain.canvas import CANVAS_HEIGHT, CANVAS_WIDTH
 from hotlapper.domain.font import glyph_rects
-from hotlapper.domain.frame import Frame, MenuFrame, RaceFrame, Sprite
+from hotlapper.domain.frame import (
+    Box,
+    Circle,
+    Frame,
+    Line,
+    MenuFrame,
+    Polygon,
+    RaceFrame,
+    Shape,
+    Sprite,
+    Text,
+)
 from hotlapper.domain.palette import Colour
 from hotlapper.domain.pictures import PICTURES, Pixels
 
@@ -89,24 +100,43 @@ class PygameDisplay:
                 background=background, texts=texts, boxes=boxes, lines=lines
             ):
                 self._canvas.fill(background)
-                for box in boxes:
-                    self._canvas.fill(box.colour, (box.x, box.y, box.width, box.height))
-                for line in lines:
-                    pygame.draw.line(self._canvas, line.colour, line.start, line.end)
-                for text in texts:
-                    for rect in glyph_rects(text.string, text.x, text.y, text.scale):
-                        self._canvas.fill(text.colour, rect)
-            case RaceFrame(boxes=boxes, polygons=polygons, sprites=sprites):
-                for box in boxes:
-                    self._canvas.fill(box.colour, (box.x, box.y, box.width, box.height))
-                for polygon in polygons:
-                    pygame.draw.polygon(self._canvas, polygon.colour, polygon.points)
+                self._draw_shapes(boxes)
+                self._draw_shapes(lines)
+                self._draw_shapes(texts)
+            case RaceFrame(
+                boxes=boxes, polygons=polygons, sprites=sprites, cockpit=cockpit
+            ):
+                self._draw_shapes(boxes)
+                self._draw_shapes(polygons)
                 for sprite in sprites:
                     self._draw_sprite(sprite)
+                self._draw_shapes(cockpit)
             case _:
                 assert_never(frame)
         self._show_canvas()
         self._pacer.tick(FRAMES_PER_SECOND)
+
+    def _draw_shapes(self, shapes: Iterable[Shape]) -> None:
+        canvas = self._canvas
+        for shape in shapes:
+            match shape:
+                case Box(x=x, y=y, width=width, height=height, colour=colour):
+                    canvas.fill(colour, (x, y, width, height))
+                case Line(start=start, end=end, colour=colour, thickness=thickness):
+                    pygame.draw.line(canvas, colour, start, end, thickness)
+                case Polygon(points=points, colour=colour):
+                    pygame.draw.polygon(canvas, colour, points)
+                case Circle(
+                    centre=centre, radius=radius, colour=colour, thickness=thickness
+                ):
+                    pygame.draw.circle(canvas, colour, centre, radius, thickness)
+                case Text(
+                    x=x, y=y, string=string, colour=colour, scale=scale, font=font
+                ):
+                    for rect in glyph_rects(string, x, y, scale, font):
+                        canvas.fill(colour, rect)
+                case _:
+                    assert_never(shape)
 
     def _draw_sprite(self, sprite: Sprite) -> None:
         picture = self._pictures[sprite.picture]

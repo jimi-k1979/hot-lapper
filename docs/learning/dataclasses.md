@@ -19,7 +19,7 @@ Fields that hold collections use `tuple`, not `list`, so the value is immutable 
 
 A `Controls` snapshot is shared by every fixed step in a tick, and a `Frame` is handed from the core to the renderer. If either could be changed in place, one part of the game could change what another part sees. Being frozen rules that out, and `==` comparisons make the tests read naturally (`assert player.game.screen == CircuitSelect(Choices(circuit=1))`).
 
-The loop uses `replace` to clear the edge commands after the first step: `replace(controls, commands=())`. The screen flow uses it to move a menu's cursor: `replace(title, item=TitleItem.QUIT)` is a new `Title` with every other field copied.
+The loop uses `replace` to clear the edge commands after the first step: `replace(controls, commands=())`. The race uses it to move the car: `drive` replaces only the fields that driving changes, so the fuel and wear carry over untouched. The screen flow uses it to move a menu's cursor: `replace(title, item=TitleItem.QUIT)` is a new `Title` with every other field copied.
 
 A frozen dataclass instance can be a field's default, as in `choices: Choices = Choices()`. Dataclasses refuse mutable defaults such as a list, because every instance would share the one object, but a frozen instance can never change, so sharing it is safe.
 
@@ -28,7 +28,8 @@ A frozen dataclass can still have values that are worked out rather than stored.
 ## In the code
 
 - [`domain/controls.py`](../../src/hotlapper/domain/controls.py): `Controls`
-- [`domain/frame.py`](../../src/hotlapper/domain/frame.py): `Text`, `Box`, `Line`, `Bar` and `MenuFrame`
+- [`domain/frame.py`](../../src/hotlapper/domain/frame.py): the shapes, `Dashboard`, `MenuFrame` and `RaceFrame`
+- [`domain/race.py`](../../src/hotlapper/domain/race.py): `Race`, and `replace` in `drive`
 - [`domain/road.py`](../../src/hotlapper/domain/road.py): `RoadView`, a frozen dataclass with a method, `spot`, that says where a point on the ground appears
 - [`domain/car.py`](../../src/hotlapper/domain/car.py): `Car` and the car roster
 - [`application/screens.py`](../../src/hotlapper/application/screens.py): the screen states and the `Choices` they carry

@@ -8,7 +8,7 @@ from hotlapper.application.screens import (
     Title,
 )
 from hotlapper.domain.controls import Command
-from hotlapper.domain.font import GLYPHS
+from hotlapper.domain.font import FONTS, Font
 from hotlapper.domain.frame import Box, MenuFrame
 from hotlapper.domain.menus import BAR_HEIGHT, Answer, TitleItem
 from hotlapper.domain.palette import Colour
@@ -182,7 +182,7 @@ def test_last_choices_are_remembered_between_visits(player: Player) -> None:
 def menu(player: Player) -> MenuFrame:
     frame = player.frame
     assert isinstance(frame, MenuFrame)
-    assert set("".join(text.string for text in frame.texts)) <= GLYPHS.keys()
+    assert set("".join(text.string for text in frame.texts)) <= FONTS[Font.LARGE].keys()
     return frame
 
 

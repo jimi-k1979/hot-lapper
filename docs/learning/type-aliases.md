@@ -14,13 +14,14 @@ An alias is not a new type. Any `float` is accepted where `Seconds` is expected.
 
 - `Seconds` documents the unit at every port and in the loop.
 - `Screen` names the union of screen states (`Title | CircuitSelect | LapCount | CarSelect`). `Frame` has one member for now, because every menu draws with the same parts, and later tickets add more (`type Frame = MenuFrame | RaceFrame | ...`) without changing any signature that uses the alias.
+- `Shape` names everything the display can draw in one go (`Box | Line | Text | Polygon | Circle`). The cockpit is a tuple of them, drawn in order, so later shapes cover earlier ones.
 - `Rect`, `Pixel` and `RGB` name tuple shapes that would otherwise be repeated.
 
 ## In the code
 
 - [`application/ports.py`](../../src/hotlapper/application/ports.py): `Seconds`
 - [`application/screens.py`](../../src/hotlapper/application/screens.py): `Screen`
-- [`domain/frame.py`](../../src/hotlapper/domain/frame.py): `Frame` and `Pixel`
-- [`domain/font.py`](../../src/hotlapper/domain/font.py): `Rect`
+- [`domain/frame.py`](../../src/hotlapper/domain/frame.py): `Frame`, `Shape` and `Pixel`
+- [`domain/font.py`](../../src/hotlapper/domain/font.py): `Rect` and `Glyph`
 - [`domain/circuit.py`](../../src/hotlapper/domain/circuit.py): `Metres`, `Point` and the `Section` union
 - [`adapters/pygame_display.py`](../../src/hotlapper/adapters/pygame_display.py): `RGB`
