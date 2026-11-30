@@ -1,11 +1,9 @@
 import math
 from dataclasses import dataclass, replace
-from itertools import pairwise
 from typing import Final
 
 from hotlapper.domain.car import (
     CarSpec,
-    NewtonMetres,
     Newtons,
     Revs,
     ShiftPoints,
@@ -49,7 +47,7 @@ def drive(
 ) -> Race:
     gear = _gear(race, controls, car)
     segment = circuit.segment_at(race.distance)
-    force = _force(race.speed, gear, segment.gradient, controls, car)
+    force = _driving_force(car, gear, race.speed, segment.gradient, controls)
     braking = car.braking if controls.brake else 0
     speed = max(0.0, race.speed + (force / CAR_MASS - braking) * dt)
     revs = _revs(car, gear, speed)
@@ -93,33 +91,21 @@ def _automatic_gear(race: Race, car: CarSpec, shift: ShiftPoints) -> int:
     return gear
 
 
-def _force(
-    speed: float, gear: int, gradient: float, controls: Controls, car: CarSpec
+def _driving_force(
+    car: CarSpec, gear: int, speed: float, gradient: float, controls: Controls
 ) -> Newtons:
     revs = _revs(car, gear, speed)
     if controls.accelerate and not controls.brake:
-        engine = _torque(car, revs) * _gearing(car, gear) / TYRE_RADIUS
+        engine = car.torque_at(revs) * car.gearing(gear) / TYRE_RADIUS
     else:
         engine = -car.engine_braking * revs / car.max_revs
     hill = CAR_MASS * GRAVITY * math.sin(math.atan(gradient))
     return engine - car.drag * speed**2 - ROLLING_DRAG - hill
 
 
-def _torque(car: CarSpec, revs: Revs) -> NewtonMetres:
-    for (low, low_torque), (high, high_torque) in pairwise(car.torque_curve):
-        if revs < high:
-            along = (revs - low) / (high - low)
-            return low_torque + (high_torque - low_torque) * along
-    return 0
-
-
 def _revs(car: CarSpec, gear: int, speed: float) -> Revs:
     wheel_revs = speed * 60 / (2 * math.pi * TYRE_RADIUS)
-    return max(IDLE_REVS, wheel_revs * _gearing(car, gear))
-
-
-def _gearing(car: CarSpec, gear: int) -> float:
-    return car.ratios[gear - 1] * car.final_drive
+    return max(IDLE_REVS, wheel_revs * car.gearing(gear))
 
 
 def _heat(heat: float, revs: Revs, car: CarSpec, dt: float) -> float:

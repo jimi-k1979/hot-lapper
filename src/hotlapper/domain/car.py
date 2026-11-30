@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from enum import StrEnum, auto
+from itertools import pairwise
 from typing import Final
 
 from hotlapper.domain.palette import Colour
@@ -45,6 +46,16 @@ class CarSpec:
     def max_revs(self) -> Revs:
         revs, _ = self.torque_curve[-1]
         return revs
+
+    def torque_at(self, revs: Revs) -> NewtonMetres:
+        for (low, low_torque), (high, high_torque) in pairwise(self.torque_curve):
+            if revs < high:
+                along = (revs - low) / (high - low)
+                return low_torque + (high_torque - low_torque) * along
+        return 0
+
+    def gearing(self, gear: int) -> float:
+        return self.ratios[gear - 1] * self.final_drive
 
 
 CAR_ROSTER: Final = (

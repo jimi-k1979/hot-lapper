@@ -36,7 +36,7 @@ for height, run in groupby(enumerate(heights), key=itemgetter(1)):
 
 ## Successive pairs: `pairwise`
 
-`pairwise([a, b, c])` gives `(a, b), (b, c)`. The cockpit uses it to draw the trim: each pair of neighbouring points along the bodywork's top edge becomes one line. The torque curve is a list of points, so each pair is one straight stretch of it: `_torque` finds the stretch the revs fall in and works out how far along it they are. A test uses it to check each road strip against the one in front of it.
+`pairwise([a, b, c])` gives `(a, b), (b, c)`. The cockpit uses it to draw the trim: each pair of neighbouring points along the bodywork's top edge becomes one line. The torque curve is a list of points, so each pair is one straight stretch of it: `torque_at` finds the stretch the revs fall in and works out how far along it they are. A test uses it to check each road strip against the one in front of it.
 
 ## Unzipping: `zip(*pairs)`
 
@@ -53,5 +53,5 @@ The road is drawn from the segments just ahead of the car, round and round the c
 - [`domain/standing.py`](../../src/hotlapper/domain/standing.py): `standing_sprites` for `attrgetter`
 - [`domain/hazard_view.py`](../../src/hotlapper/domain/hazard_view.py): `_furthest_first` for `itemgetter`, and `_Piece.middle` for unzipping
 - [`domain/cockpit.py`](../../src/hotlapper/domain/cockpit.py): `_bodywork` for `pairwise`
-- [`domain/race.py`](../../src/hotlapper/domain/race.py): `_torque` for `pairwise`
+- [`domain/car.py`](../../src/hotlapper/domain/car.py): `CarSpec.torque_at` for `pairwise`
 - [`tests/test_race_view.py`](../../tests/test_race_view.py): `test_road_strips_run_near_to_far_each_wholly_above_the_last`

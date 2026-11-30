@@ -24,6 +24,11 @@ GEAR_DOWN = Controls(commands=(Command.GEAR_DOWN,))
 GEAR_UP = Controls(commands=(Command.GEAR_UP,))
 
 
+def speed_at(revs: float, car: CarSpec, gear: int = 1) -> float:
+    wheel_revs = revs / (car.ratios[gear - 1] * car.final_drive)
+    return wheel_revs * 2 * math.pi * 0.33 / 60
+
+
 def test_changing_down_in_first_does_nothing() -> None:
     race = drive(Race(distance=0, gear=1), GEAR_DOWN, FLAT, BALANCED, STEP)
 
@@ -50,8 +55,8 @@ def test_revs_follow_road_speed_through_the_gearing() -> None:
     moving = Race(distance=0, speed=20, gear=2)
     race = drive(moving, COAST, FLAT, car, STEP)
 
-    wheel_turns_a_minute = race.speed * 60 / (2 * math.pi * 0.33)
-    assert race.revs == pytest.approx(wheel_turns_a_minute * 8)
+    # A 0.33 m tyre turns 28.94 times a minute for each m/s, geared here by 8.
+    assert race.revs / race.speed == pytest.approx(231.5, rel=1e-3)
 
 
 def test_a_gear_change_takes_hold_at_once() -> None:
@@ -82,12 +87,10 @@ def test_the_driving_force_is_the_engine_less_the_drags() -> None:
 
 @pytest.mark.parametrize("over", [0, 2000])
 def test_the_engine_gives_no_drive_from_max_revs_up(over: float) -> None:
-    car = FAST
-    revs_per_speed = 60 / (2 * math.pi * 0.33) * car.ratios[0] * car.final_drive
-    speed = (car.max_revs + over) / revs_per_speed
-    race = drive(Race(distance=0, speed=speed), THROTTLE, FLAT, car, STEP)
+    speed = speed_at(FAST.max_revs + over, FAST)
+    race = drive(Race(distance=0, speed=speed), THROTTLE, FLAT, FAST, STEP)
 
-    drags = car.drag * speed**2 + 100
+    drags = FAST.drag * speed**2 + 100
     assert (speed - race.speed) / STEP == pytest.approx(drags / 600)
 
 
@@ -127,7 +130,12 @@ def test_the_brake_wins_over_the_accelerator() -> None:
 
 
 def test_the_faster_cars_brake_harder() -> None:
-    assert FAST.braking > BALANCED.braking > AUTOMATIC.braking
+    moving = Race(distance=0, speed=30, gear=2)
+    automatic, balanced, fast = (
+        drive(moving, BRAKE, FLAT, car, STEP).speed for car in CAR_ROSTER
+    )
+
+    assert fast < balanced < automatic
 
 
 @pytest.mark.parametrize("controls", [THROTTLE, COAST, BRAKE])
@@ -161,8 +169,7 @@ def test_every_car_can_pull_away_uphill() -> None:
 
 
 def heat_gained(over_redline: float, heat: float = 0.5) -> float:
-    revs_per_speed = 60 / (2 * math.pi * 0.33) * FAST.ratios[0] * FAST.final_drive
-    speed = (FAST.redline + over_redline) / revs_per_speed
+    speed = speed_at(FAST.redline + over_redline, FAST)
     race = drive(Race(distance=0, speed=speed, heat=heat), COAST, FLAT, FAST, 1e-6)
     return (race.heat - heat) / 1e-6
 
@@ -202,8 +209,7 @@ def automatic_gear(revs: float, gear: int) -> int:
         ratios=(3.0, 1.0),
         final_drive=4.0,
     )
-    speed = revs / (60 / (2 * math.pi * 0.33) * car.ratios[gear - 1] * 4)
-    moving = Race(distance=0, speed=speed, gear=gear)
+    moving = Race(distance=0, speed=speed_at(revs, car, gear), gear=gear)
     return drive(moving, THROTTLE, FLAT, car, STEP).gear
 
 
@@ -236,17 +242,13 @@ def test_the_automatic_ignores_the_gear_keys(controls: Controls, speed: float) -
     )
 
 
-def test_the_automatic_changes_up_below_the_redline() -> None:
-    assert AUTOMATIC.shift_points is not None
-    assert AUTOMATIC.shift_points.up < AUTOMATIC.redline
-
-
-def test_the_automatic_does_not_hunt_between_gears() -> None:
+def test_the_automatic_changes_up_once_per_gear_and_below_the_redline() -> None:
     race = Race(distance=0)
     gears = [race.gear]
     for _ in range(60 * ONE_SECOND):
         race = drive(race, THROTTLE, FLAT, AUTOMATIC, STEP)
         gears.append(race.gear)
+        assert race.revs < AUTOMATIC.redline
 
     assert gears == sorted(gears)
     assert gears[-1] == len(AUTOMATIC.ratios)
