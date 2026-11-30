@@ -90,9 +90,8 @@ def drive(
         force -= min(GRASS_DRAG * race.speed**2, MOST_GRASS_DRAG)
     braking = car.braking if controls.brake else 0
     speed = max(0.0, race.speed + (force / CAR_MASS - braking) * dt)
-    revs = _revs(car, gear, speed)
-    if launching:
-        revs = _launch_revs(race, revs, dt)
+    road_revs = _revs(car, gear, speed)
+    revs = _launch_revs(race, road_revs, dt) if launching else road_revs
     travelled = speed * dt
     limit = circuit.width / 2 + OUTER_LIMIT
     steering = _steering(controls)
@@ -116,7 +115,7 @@ def drive(
 
 def _hold(race: Race, controls: Controls, car: CarSpec, dt: float) -> Race:
     if _throttle_on(controls):
-        revs = min(race.revs + car.free_revs.rise * dt, car.most_free_revs)
+        revs = min(race.revs + car.free_revs.rise * dt, car.highest_held_revs)
     else:
         revs = max(race.revs - car.free_revs.fall * dt, IDLE_REVS)
     return replace(

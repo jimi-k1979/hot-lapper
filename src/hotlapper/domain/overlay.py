@@ -24,8 +24,8 @@ GREEN_SHOWN_FOR: Final = 1.5
 GANTRY_WIDTH: Final = 88
 GANTRY_HEIGHT: Final = 24
 GANTRY_Y: Final = 22
-LAMP_SPACING: Final = 20
-LAMP_RADIUS: Final = 8
+LIGHT_SPACING: Final = 20
+LIGHT_RADIUS: Final = 8
 
 
 def overlay_shapes(race: Race) -> Iterator[Shape]:
@@ -40,17 +40,18 @@ def overlay_shapes(race: Race) -> Iterator[Shape]:
 def _gantry(until_green: float) -> Iterator[Shape]:
     x = CENTRE - GANTRY_WIDTH // 2
     yield Box(x, GANTRY_Y, GANTRY_WIDTH, GANTRY_HEIGHT, Colour.BLACK)
-    for lamp, colour in enumerate(_lamps(until_green)):
-        across = round((lamp - RED_LIGHTS / 2) * LAMP_SPACING)
+    for light, colour in enumerate(_light_colours(until_green)):
+        across = round((light - RED_LIGHTS / 2) * LIGHT_SPACING)
         centre = (CENTRE + across, GANTRY_Y + GANTRY_HEIGHT // 2)
-        yield Circle(centre, LAMP_RADIUS, colour)
+        yield Circle(centre, LIGHT_RADIUS, colour)
 
 
-def _lamps(until_green: float) -> list[Colour]:
+def _light_colours(until_green: float) -> list[Colour]:
     if until_green <= 0:
         return [Colour.DARK_GREY] * RED_LIGHTS + [Colour.LIGHT_GREEN]
-    unlit = math.ceil(until_green / LIGHT_INTERVAL)
-    return [Colour.RED] * (RED_LIGHTS + 1 - unlit) + [Colour.DARK_GREY] * unlit
+    still_to_come = math.ceil(until_green / LIGHT_INTERVAL)
+    reds = RED_LIGHTS + 1 - still_to_come
+    return [Colour.RED] * reds + [Colour.DARK_GREY] * still_to_come
 
 
 def _off_the_road(timer: float) -> Iterator[Shape]:

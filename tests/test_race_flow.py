@@ -40,7 +40,9 @@ def race_view(player: Player) -> RaceFrame:
     return frame
 
 
-def test_confirming_a_car_starts_the_race_on_pole_position(player: Player) -> None:
+def test_confirming_a_car_starts_the_race_on_pole_position() -> None:
+    player = Player([CIRCUIT])
+    player.press(ENTER, ENTER, ENTER, ENTER)
     pole = CIRCUIT.grid[0]
 
     assert pole.at - GRID_BOX_LENGTH < race(player).distance < pole.at

@@ -64,8 +64,9 @@ class CarSpec:
         return revs
 
     @property
-    def most_free_revs(self) -> Revs:
-        return self.redline if self.shift_points else self.max_revs
+    def highest_held_revs(self) -> Revs:
+        automatic = self.transmission is Transmission.AUTOMATIC
+        return self.redline if automatic else self.max_revs
 
     def torque_at(self, revs: Revs) -> NewtonMetres:
         for (low, low_torque), (high, high_torque) in pairwise(self.torque_curve):

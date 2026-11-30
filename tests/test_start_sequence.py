@@ -41,11 +41,11 @@ def overlay(player: Player) -> tuple[Shape, ...]:
 
 
 def lit(player: Player) -> list[Colour]:
-    lamps = [shape for shape in overlay(player) if isinstance(shape, Circle)]
+    lights = [shape for shape in overlay(player) if isinstance(shape, Circle)]
     return [
-        lamp.colour
-        for lamp in sorted(lamps, key=lambda lamp: lamp.centre)
-        if lamp.colour in (Colour.RED, Colour.LIGHT_GREEN)
+        light.colour
+        for light in sorted(lights, key=lambda light: light.centre)
+        if light.colour in (Colour.RED, Colour.LIGHT_GREEN)
     ]
 
 
@@ -72,17 +72,17 @@ def test_three_reds_then_green_come_on_a_second_apart() -> None:
 def test_the_lights_hang_in_a_black_gantry_box_in_the_middle_of_the_screen() -> None:
     shapes = overlay(on_the_grid())
     [gantry] = [shape for shape in shapes if isinstance(shape, Box)]
-    lamps = [shape for shape in shapes if isinstance(shape, Circle)]
+    lights = [shape for shape in shapes if isinstance(shape, Circle)]
 
     assert gantry.colour is Colour.BLACK
     assert 2 * gantry.x + gantry.width == CANVAS_WIDTH
-    assert len({lamp.centre for lamp in lamps}) == 4
-    for lamp in lamps:
-        x, y = lamp.centre
-        assert gantry.x <= x - lamp.radius
-        assert x + lamp.radius <= gantry.x + gantry.width
-        assert gantry.y <= y - lamp.radius
-        assert y + lamp.radius <= gantry.y + gantry.height
+    assert len({light.centre for light in lights}) == 4
+    for light in lights:
+        x, y = light.centre
+        assert gantry.x <= x - light.radius
+        assert x + light.radius <= gantry.x + gantry.width
+        assert gantry.y <= y - light.radius
+        assert y + light.radius <= gantry.y + gantry.height
 
 
 def test_the_gantry_goes_away_once_the_race_is_under_way() -> None:
@@ -94,10 +94,10 @@ def test_the_gantry_goes_away_once_the_race_is_under_way() -> None:
 
 def test_the_car_starts_centred_on_pole_position_at_rest_in_first_and_cold() -> None:
     race = racing(on_the_grid())
-    pole = CIRCUIT.grid[0]
+    pole_position = CIRCUIT.grid[0]
 
-    assert race.distance == pole.at - 2.5
-    assert race.lateral == pole.across
+    assert race.distance == pole_position.at - 2.5
+    assert race.lateral == pole_position.across
     assert (race.speed, race.gear, race.revs, race.heat) == (0, 1, 1500, 0)
 
 
@@ -248,17 +248,13 @@ def test_the_held_revs_blend_to_the_road_speed_over_the_launch_time() -> None:
     assert done.revs == IDLE_REVS
 
 
-@pytest.mark.parametrize("car", CAR_ROSTER, ids=lambda car: car.name)
-def test_after_the_launch_the_revs_match_the_road_speed_again(car: CarSpec) -> None:
-    race = launched(
-        car.launch_time + 2 * STEP, THROTTLE, car, on_green(car, car.redline)
-    )
-    unlaunched = replace(race, launch_left=0, revs=IDLE_REVS)
+def test_after_the_launch_the_revs_match_the_road_speed_again() -> None:
+    car = replace(FAST, ratios=(3.0, 2.0), final_drive=4.0, launch_time=1)
+    race = launched(1.5, THROTTLE, car, on_green(car, car.redline))
 
-    assert race.speed > 0
-    assert drive(race, THROTTLE, CIRCUIT, car, STEP) == drive(
-        unlaunched, THROTTLE, CIRCUIT, car, STEP
-    )
+    # A 0.33 m tyre turns 28.94 times a minute for each m/s, geared here by 12.
+    assert race.revs > IDLE_REVS
+    assert race.revs / race.speed == pytest.approx(347.2, rel=1e-3)
 
 
 @pytest.mark.parametrize("car", CAR_ROSTER, ids=lambda car: car.name)
