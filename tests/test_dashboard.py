@@ -102,7 +102,7 @@ def test_the_rev_dial_shows_the_revs_against_the_cars_redline(car: Car) -> None:
     assert shown.revs < shown.redline < shown.max_revs
 
 
-def test_the_bars_show_the_fuel_wear_and_damage() -> None:
+def test_the_bars_show_the_fuel_wear_and_body_damage() -> None:
     race = Race(distance=0, fuel=0.8, engine_wear=0.1, tyre_wear=0.5, body_damage=0.9)
     shown = race_frame(CIRCUIT, CAR_ROSTER[0], race).dashboard
 

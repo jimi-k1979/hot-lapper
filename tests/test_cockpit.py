@@ -267,6 +267,41 @@ def test_only_the_rev_dial_has_a_red_zone() -> None:
     assert all(x > hub_x for x, _ in zone.points)
 
 
+@each_car
+def test_the_red_zone_runs_from_the_redline_to_max_revs(car: Car) -> None:
+    at_redline = cockpit(car, Race(distance=0, revs=car.redline))
+    at_max = cockpit(car, Race(distance=0, revs=car.max_revs))
+    zone = polygons(at_redline, Colour.RED)[-1]
+    outer = zone.points[: len(zone.points) // 2]
+    (x, y), tip = needle(at_max, "RPM").start, needle(at_max, "RPM").end
+
+    assert tip == (x + 11, y + 11)
+    assert math.dist(outer[0], needle(at_redline, "RPM").end) < 2
+    assert math.dist(outer[-1], tip) < 2
+
+
+def test_the_gear_is_in_the_middle_of_the_hub() -> None:
+    shapes = cockpit()
+    [rim] = [s for s in shapes if isinstance(s, Circle) and s.thickness]
+    [gear] = [text for text in texts(shapes) if text.string == "1"]
+    (left, top), (right, bottom) = extent(gear)
+
+    assert ((left + right) // 2, (top + bottom) // 2) == rim.centre
+
+
+def test_the_spokes_turn_with_the_wheel() -> None:
+    def spoke_angles(steering: int) -> list[float]:
+        shapes = cockpit(race=Race(distance=0, steering=steering))
+        return [
+            math.degrees(math.atan2(s.end[0] - s.start[0], s.start[1] - s.end[1]))
+            for s in shapes
+            if isinstance(s, Line) and s.thickness > 1
+        ]
+
+    for straight, turned in zip(spoke_angles(0), spoke_angles(1), strict=True):
+        assert (turned - straight) % 360 == pytest.approx(35, abs=2)
+
+
 def test_the_heat_bar_is_missing_from_the_automatic() -> None:
     automatic = {text.string for text in texts(cockpit(AUTOMATIC))}
     manual = {text.string for text in texts(cockpit(MANUAL))}
@@ -298,6 +333,29 @@ def test_the_fuel_bar_drains_downwards() -> None:
 
     assert half.height == full.height / 2
     assert half.y + half.height == full.y + full.height
+
+
+@pytest.mark.parametrize(("fuel", "colour"), [(0.5, Colour.AMBER), (0.1, Colour.RED)])
+def test_the_fuel_bar_turns_red_when_low(fuel: float, colour: Colour) -> None:
+    [bar] = bar_fills(cockpit(race=Race(distance=0, fuel=fuel)), "F")
+
+    assert bar.colour is colour
+
+
+@pytest.mark.parametrize(
+    ("heat", "height", "colour"),
+    [
+        (0.0, 0, Colour.LIGHT_GREEN),
+        (0.5, 13, Colour.AMBER),
+        (1.0, 26, Colour.RED),
+    ],
+)
+def test_the_heat_bar_fills_and_changes_colour_as_the_engine_heats(
+    heat: float, height: int, colour: Colour
+) -> None:
+    [bar] = bar_fills(cockpit(race=Race(distance=0, heat=heat)), "H")
+
+    assert (bar.height, bar.colour) == (height, colour)
 
 
 @pytest.mark.parametrize(

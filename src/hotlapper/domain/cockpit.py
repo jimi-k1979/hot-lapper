@@ -46,6 +46,8 @@ PANEL_ROUNDING: Final = 30
 
 DIAL_RADIUS: Final = 17
 DIAL_Y: Final = 160
+MARK_OUTER: Final = DIAL_RADIUS - 1
+MARK_INNER: Final = DIAL_RADIUS - 3
 SPEED_X: Final = 88
 REVS_X: Final = CANVAS_WIDTH - SPEED_X
 DIAL_START: Final = -135
@@ -65,8 +67,8 @@ CONDITION_Y: Final = 132
 CONDITION_SPACING: Final = 26
 CONDITION_WIDTH: Final = 18
 CONDITION_HEIGHT: Final = 2
-WORN: Final = 0.4
-BADLY_WORN: Final = 0.75
+AMBER_FROM: Final = 0.4
+RED_FROM: Final = 0.75
 
 WHEEL: Final = (CENTRE, 178)
 WHEEL_RADIUS: Final = 26
@@ -162,15 +164,15 @@ def _dial(
     for mark in range(DIAL_MARKS + 1):
         angle = _dial_angle(mark / DIAL_MARKS)
         yield Line(
-            _around(centre, DIAL_RADIUS - 3, angle),
-            _around(centre, DIAL_RADIUS - 1, angle),
+            _around(centre, MARK_INNER, angle),
+            _around(centre, MARK_OUTER, angle),
             Colour.WHITE,
         )
     if red_from is not None:
         step = (1 - red_from) / (RED_ZONE_POINTS - 1)
         angles = [_dial_angle(red_from + n * step) for n in range(RED_ZONE_POINTS)]
-        outer = [_around(centre, DIAL_RADIUS - 1, angle) for angle in angles]
-        inner = [_around(centre, DIAL_RADIUS - 3, angle) for angle in angles]
+        outer = [_around(centre, MARK_OUTER, angle) for angle in angles]
+        inner = [_around(centre, MARK_INNER, angle) for angle in angles]
         yield Polygon((*outer, *reversed(inner)), Colour.RED)
     yield _label(label, x, DIAL_Y + 5, Colour.LIGHT_GREY)
     tip = _around(centre, DIAL_RADIUS - 2, _dial_angle(min(reading, 1)))
@@ -185,13 +187,13 @@ def _level(x: int, label: str, level: float, colour: Colour) -> Iterator[Shape]:
     yield _label(label, x + LEVEL_WIDTH // 2, below, Colour.WHITE)
 
 
-def _condition(position: int, label: str, wear: float) -> Iterator[Shape]:
+def _condition(position: int, label: str, harm: float) -> Iterator[Shape]:
     x = CONDITION_X + position * CONDITION_SPACING
     y = CONDITION_Y + 7
     yield Text(x, CONDITION_Y, label, Colour.WHITE, font=Font.SMALL)
     yield from _bar_back(x, y, CONDITION_WIDTH, CONDITION_HEIGHT)
-    left = round(CONDITION_WIDTH * (1 - wear))
-    yield Box(x, y, left, CONDITION_HEIGHT, _warning(wear))
+    filled = round(CONDITION_WIDTH * (1 - harm))
+    yield Box(x, y, filled, CONDITION_HEIGHT, _warning(harm))
 
 
 def _wheel(steering: int, gear: str) -> Iterator[Shape]:
@@ -208,9 +210,9 @@ def _wheel(steering: int, gear: str) -> Iterator[Shape]:
 
 
 def _warning(severity: float) -> Colour:
-    if severity < WORN:
+    if severity < AMBER_FROM:
         return Colour.LIGHT_GREEN
-    return Colour.AMBER if severity < BADLY_WORN else Colour.RED
+    return Colour.AMBER if severity < RED_FROM else Colour.RED
 
 
 def _bar_back(x: int, y: int, width: int, height: int) -> Iterator[Shape]:

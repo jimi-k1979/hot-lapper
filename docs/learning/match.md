@@ -30,4 +30,5 @@ The screen flow and the renderer both branch on *which kind* of screen or frame 
 - [`adapters/pygame_display.py`](../../src/hotlapper/adapters/pygame_display.py): `present`, and `_draw_shapes` over the `Shape` union
 - [`adapters/pygame_keyboard.py`](../../src/hotlapper/adapters/pygame_keyboard.py): key codes and event types
 - [`domain/circuit.py`](../../src/hotlapper/domain/circuit.py): `_curvature` and `_corner_arrows` over the `Section` union
+- [`tests/test_cockpit.py`](../../tests/test_cockpit.py): `extent`, for nested patterns
 - [`adapters/circuit_loader.py`](../../src/hotlapper/adapters/circuit_loader.py): `_section` over the section kinds

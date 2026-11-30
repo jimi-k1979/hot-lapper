@@ -3,7 +3,9 @@
 A function containing `yield` is a *generator function*. Calling it runs none of its body. Instead it returns an iterator, and each `next()` runs the body up to the next `yield` and hands back that value.
 
 ```python
-def glyph_rects(string: str, x: int, y: int, scale: int = 1) -> Iterator[Rect]:
+def glyph_rects(
+    string: str, x: int, y: int, scale: int = 1, font: Font = Font.LARGE
+) -> Iterator[Rect]:
     for index, char in enumerate(string):
         ...
                 if bit == "#":
@@ -13,8 +15,8 @@ def glyph_rects(string: str, x: int, y: int, scale: int = 1) -> Iterator[Rect]:
 The caller just loops over it:
 
 ```python
-for rect in glyph_rects(text.string, text.x, text.y, text.scale):
-    canvas.fill(text.colour, rect)
+for rect in glyph_rects(string, x, y, scale, font):
+    canvas.fill(colour, rect)
 ```
 
 ## Why here

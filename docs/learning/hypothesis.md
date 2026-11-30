@@ -32,3 +32,4 @@ A whole frame gets the same treatment: for any distance and lateral position on 
 - [`tests/test_circuit.py`](../../tests/test_circuit.py): `test_segment_lookup_repeats_every_lap` and `test_segment_lookup_finds_the_segment_under_the_distance`
 - [`tests/test_road.py`](../../tests/test_road.py): the projection properties, and visible segments wrapping round the loop
 - [`tests/test_race_view.py`](../../tests/test_race_view.py): `test_road_strips_run_near_to_far_each_wholly_above_the_last`
+- [`tests/test_cockpit.py`](../../tests/test_cockpit.py): `test_the_tread_stays_inside_the_tyres`

@@ -4,7 +4,7 @@ Python 3.12 added the `type` statement (PEP 695) for naming a type:
 
 ```python
 type Seconds = float
-type Frame = MenuFrame
+type Frame = MenuFrame | RaceFrame
 type Rect = tuple[int, int, int, int]
 ```
 
@@ -13,7 +13,7 @@ An alias is not a new type. Any `float` is accepted where `Seconds` is expected.
 ## Why here
 
 - `Seconds` documents the unit at every port and in the loop.
-- `Screen` names the union of screen states (`Title | CircuitSelect | LapCount | CarSelect`). `Frame` has one member for now, because every menu draws with the same parts, and later tickets add more (`type Frame = MenuFrame | RaceFrame | ...`) without changing any signature that uses the alias.
+- `Screen` names the union of screen states (`Title | CircuitSelect | LapCount | CarSelect`). `Frame` has two members: every menu draws with the same parts, so they share `MenuFrame`, and the race has its own `RaceFrame`. A new member changes no signature that uses the alias.
 - `Shape` names everything the display can draw in one go (`Box | Line | Text | Polygon | Circle`). The cockpit is a tuple of them, drawn in order, so later shapes cover earlier ones.
 - `Rect`, `Pixel` and `RGB` name tuple shapes that would otherwise be repeated.
 
