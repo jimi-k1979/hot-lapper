@@ -33,4 +33,6 @@ Generators also chain. `_spans` loops over `visible_segments`, works out each se
 - [`domain/menus.py`](../../src/hotlapper/domain/menus.py): `_chequer` and `_picture`, yielding boxes
 - [`adapters/pygame_display.py`](../../src/hotlapper/adapters/pygame_display.py): `present`
 - [`domain/road.py`](../../src/hotlapper/domain/road.py): `visible_segments`, `_spans` and `_paintwork`
+- [`domain/roadside.py`](../../src/hotlapper/domain/roadside.py): `roadside_sprites` and `_standing`
+- [`domain/hazard_view.py`](../../src/hotlapper/domain/hazard_view.py): `hazard_polygons` and `sparkles`
 - [`domain/skyline.py`](../../src/hotlapper/domain/skyline.py): `_block` and `_mound`, yielding skyline columns

@@ -5,6 +5,7 @@ from typing import Final
 from hotlapper.domain.canvas import CANVAS_HEIGHT, CANVAS_WIDTH
 from hotlapper.domain.circuit import Circuit
 from hotlapper.domain.frame import Box, RaceFrame
+from hotlapper.domain.hazard_view import hazard_polygons, sparkles
 from hotlapper.domain.palette import Colour
 from hotlapper.domain.race import Race
 from hotlapper.domain.road import (
@@ -12,8 +13,9 @@ from hotlapper.domain.road import (
     FOCAL_LENGTH,
     HORIZON,
     road_height,
-    road_polygons,
+    road_view,
 )
+from hotlapper.domain.roadside import roadside_sprites
 from hotlapper.domain.skyline import SKYLINES
 
 PALE_BAND: Final = 8
@@ -30,8 +32,15 @@ def race_frame(circuit: Circuit, race: Race) -> RaceFrame:
         *_skyline_boxes(circuit, race, base),
         Box(0, HORIZON, CANVAS_WIDTH, CANVAS_HEIGHT - HORIZON, Colour.DARK_GREEN),
     ]
-    polygons = road_polygons(circuit, race.distance, race.lateral)
-    return RaceFrame(boxes=tuple(boxes), polygons=tuple(polygons))
+    road = road_view(circuit, race.distance, race.lateral)
+    return RaceFrame(
+        boxes=tuple(boxes),
+        polygons=(*road.polygons, *hazard_polygons(circuit, race.distance, road)),
+        sprites=(
+            *sparkles(circuit, race.distance, road),
+            *roadside_sprites(circuit, race.distance, road),
+        ),
+    )
 
 
 def _skyline_boxes(circuit: Circuit, race: Race, base: int) -> list[Box]:

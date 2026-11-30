@@ -70,6 +70,30 @@ class _Span:
 
 
 @dataclass(frozen=True, slots=True)
+class Spot:
+    x: float
+    y: float
+    scale: float
+    hidden_below: float
+
+
+@dataclass(frozen=True, slots=True)
+class RoadView:
+    polygons: tuple[Polygon, ...]
+    camera: Camera
+    stretches: tuple[tuple[_Span, float], ...]
+
+    def spot(self, ahead: Metres, across: Metres) -> Spot | None:
+        first, _ = self.stretches[0]
+        index = int((ahead - first.ahead) // SEGMENT_LENGTH)
+        if index >= len(self.stretches):
+            return None
+        span, hidden_below = self.stretches[index]
+        section = span.at((ahead - span.ahead) / SEGMENT_LENGTH, self.camera)
+        return Spot(section.x(across), section.y, section.scale, hidden_below)
+
+
+@dataclass(frozen=True, slots=True)
 class _Paint:
     at: Metres
     length: Metres
@@ -107,13 +131,15 @@ def road_height(circuit: Circuit, distance: Metres) -> Metres:
     return _between(segment.height, segment.end_height, along)
 
 
-def road_polygons(circuit: Circuit, distance: Metres, lateral: Metres) -> list[Polygon]:
+def road_view(circuit: Circuit, distance: Metres, lateral: Metres) -> RoadView:
     camera = Camera(lateral, road_height(circuit, distance) + EYE_HEIGHT)
     paintwork = _paintwork_by_segment(circuit)
     polygons: list[Polygon] = []
+    stretches: list[tuple[_Span, float]] = []
     bottom = float(CANVAS_HEIGHT)
     unfinished: CrossSection | None = None
     for span, segment in _spans(circuit, distance):
+        stretches.append((span, bottom))
         nearest = max(0.0, (NEAR_PLANE - span.ahead) / SEGMENT_LENGTH)
         if nearest >= 1:
             continue
@@ -127,6 +153,7 @@ def road_polygons(circuit: Circuit, distance: Metres, lateral: Metres) -> list[P
             unfinished = near
             continue
         if _side_on(near, far, circuit.width / 2):
+            stretches.pop()
             break
         unfinished = None
         polygons += _surface(near, far, bottom, circuit.width, segment.light_band)
@@ -135,7 +162,7 @@ def road_polygons(circuit: Circuit, distance: Metres, lateral: Metres) -> list[P
             if mark is not None:
                 polygons.append(mark)
         bottom = far.y
-    return polygons
+    return RoadView(tuple(polygons), camera, tuple(stretches))
 
 
 def _mark(

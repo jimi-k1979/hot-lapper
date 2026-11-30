@@ -6,8 +6,9 @@ import pygame
 
 from hotlapper.domain.canvas import CANVAS_HEIGHT, CANVAS_WIDTH
 from hotlapper.domain.font import glyph_rects
-from hotlapper.domain.frame import Frame, MenuFrame, RaceFrame
+from hotlapper.domain.frame import Frame, MenuFrame, RaceFrame, Sprite
 from hotlapper.domain.palette import Colour
+from hotlapper.domain.pictures import PICTURES, Pixels
 
 type RGB = tuple[int, int, int]
 
@@ -33,10 +34,21 @@ EARTHY: Final[Mapping[Colour, RGB]] = {
 FRAMES_PER_SECOND: Final = 60
 WINDOW_MARGIN: Final = 64
 BORDER: Final[RGB] = (0, 0, 0)
+TRANSPARENT: Final = len(Colour)
 
 
 def whole_scale(width: int, height: int) -> int:
     return max(1, min(width // CANVAS_WIDTH, height // CANVAS_HEIGHT))
+
+
+def _picture_surface(pixels: Pixels) -> pygame.Surface:
+    surface = pygame.Surface((len(pixels[0]), len(pixels)), depth=8)
+    surface.set_palette([EARTHY[colour] for colour in Colour])
+    surface.set_colorkey(TRANSPARENT)
+    for y, row in enumerate(pixels):
+        for x, colour in enumerate(row):
+            surface.set_at((x, y), TRANSPARENT if colour is None else colour)
+    return surface
 
 
 class PygameDisplay:
@@ -45,6 +57,9 @@ class PygameDisplay:
         self._pacer = pygame.time.Clock()
         self._canvas = pygame.Surface((CANVAS_WIDTH, CANVAS_HEIGHT), depth=8)
         self._canvas.set_palette([EARTHY[colour] for colour in Colour])
+        self._pictures = {
+            picture: _picture_surface(pixels) for picture, pixels in PICTURES.items()
+        }
 
     def __enter__(self) -> Self:
         pygame.display.init()
@@ -77,15 +92,24 @@ class PygameDisplay:
                 for text in texts:
                     for rect in glyph_rects(text.string, text.x, text.y, text.scale):
                         self._canvas.fill(text.colour, rect)
-            case RaceFrame(boxes=boxes, polygons=polygons):
+            case RaceFrame(boxes=boxes, polygons=polygons, sprites=sprites):
                 for box in boxes:
                     self._canvas.fill(box.colour, (box.x, box.y, box.width, box.height))
                 for polygon in polygons:
                     pygame.draw.polygon(self._canvas, polygon.colour, polygon.points)
+                for sprite in sprites:
+                    self._draw_sprite(sprite)
             case _:
                 assert_never(frame)
         self._show_canvas()
         self._pacer.tick(FRAMES_PER_SECOND)
+
+    def _draw_sprite(self, sprite: Sprite) -> None:
+        picture = self._pictures[sprite.picture]
+        scaled = pygame.transform.scale(picture, (sprite.width, sprite.height))
+        self._canvas.set_clip((0, 0, CANVAS_WIDTH, sprite.hidden_below))
+        self._canvas.blit(scaled, (sprite.x, sprite.y))
+        self._canvas.set_clip(None)
 
     def _open_window(self) -> pygame.Surface:
         if self._fullscreen:

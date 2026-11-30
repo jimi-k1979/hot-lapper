@@ -29,6 +29,7 @@ A frozen dataclass can still have values that are worked out rather than stored.
 
 - [`domain/controls.py`](../../src/hotlapper/domain/controls.py): `Controls`
 - [`domain/frame.py`](../../src/hotlapper/domain/frame.py): `Text`, `Box`, `Line`, `Bar` and `MenuFrame`
+- [`domain/road.py`](../../src/hotlapper/domain/road.py): `RoadView`, a frozen dataclass with a method, `spot`, that says where a point on the ground appears
 - [`domain/car.py`](../../src/hotlapper/domain/car.py): `Car` and the car roster
 - [`application/screens.py`](../../src/hotlapper/application/screens.py): the screen states and the `Choices` they carry
 - [`domain/circuit.py`](../../src/hotlapper/domain/circuit.py): `Straight`, `Corner`, `Segment` and `Circuit`, whose `length` is a `@property` worked out from its segments

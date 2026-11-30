@@ -4,12 +4,14 @@ from hotlapper.adapters.circuit_loader import load_circuits
 from hotlapper.adapters.pygame_display import PygameDisplay
 from hotlapper.adapters.pygame_keyboard import PygameKeyboard
 from hotlapper.domain.controls import Command, Controls
+from hotlapper.domain.frame import RaceFrame, Sprite
 from hotlapper.domain.menus import (
     TitleItem,
     car_select_frame,
     circuit_select_frame,
     title_frame,
 )
+from hotlapper.domain.pictures import Picture
 from hotlapper.domain.race import start_race
 from hotlapper.domain.race_view import race_frame
 
@@ -26,6 +28,15 @@ def test_the_display_opens_draws_the_menus_and_closes() -> None:
         assert pygame.display.get_init()
 
     assert not pygame.display.get_init()
+
+
+def test_the_display_draws_every_picture() -> None:
+    sprites = tuple(
+        Sprite(picture, x=10, y=10, width=30, height=20, hidden_below=20)
+        for picture in Picture
+    )
+    with PygameDisplay() as display:
+        display.present(RaceFrame(boxes=(), polygons=(), sprites=sprites))
 
 
 def test_the_keyboard_turns_pygame_events_into_controls() -> None:
