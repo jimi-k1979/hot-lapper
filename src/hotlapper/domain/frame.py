@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from hotlapper.domain.palette import Colour
+from hotlapper.domain.pictures import Picture
 
 type Pixel = tuple[int, int]
 
@@ -45,9 +46,20 @@ class Polygon:
 
 
 @dataclass(frozen=True, slots=True)
+class Sprite:
+    picture: Picture
+    x: int
+    y: int
+    width: int
+    height: int
+    hidden_below: int
+
+
+@dataclass(frozen=True, slots=True)
 class RaceFrame:
     boxes: tuple[Box, ...]
     polygons: tuple[Polygon, ...]
+    sprites: tuple[Sprite, ...]
 
 
 type Frame = MenuFrame | RaceFrame

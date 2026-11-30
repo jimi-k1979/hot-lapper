@@ -1,9 +1,17 @@
 import pytest
 
 from hotlapper.application.screens import Racing
-from hotlapper.domain.circuit import GRID_BOX_LENGTH, OUTER_LIMIT
+from hotlapper.domain.circuit import (
+    GRID_BOX_LENGTH,
+    OUTER_LIMIT,
+    Hazard,
+    HazardKind,
+    Scenery,
+    SceneryKind,
+)
 from hotlapper.domain.controls import Command, Controls
 from hotlapper.domain.frame import RaceFrame
+from hotlapper.domain.pictures import Picture
 from hotlapper.domain.race import Race
 from tests.fakes import Player, make_circuit
 
@@ -112,6 +120,23 @@ def test_the_road_moves_towards_the_car_as_it_drives(player: Player) -> None:
     player.hold(Controls(accelerate=True))
     player.wait(ONE_SECOND)
     assert race_view(player).polygons != standing
+
+
+def test_scenery_and_hazards_come_closer_as_the_car_drives() -> None:
+    circuit = make_circuit(
+        "Test Park",
+        hazards=[Hazard(HazardKind.ROCKS, at=100, across=0, length=5, width=2)],
+        scenery=[Scenery(SceneryKind.TREE, at=100, across=-20)],
+    )
+    player = Player([circuit])
+    player.press(ENTER, ENTER, ENTER, ENTER)
+    before = race_view(player).sprites
+    player.hold(Controls(accelerate=True))
+    player.wait(3 * ONE_SECOND)
+    after = race_view(player).sprites
+
+    assert {sprite.picture for sprite in before} == {Picture.TREE, Picture.ROCK}
+    assert max(s.height for s in after) > max(s.height for s in before)
 
 
 def test_closing_the_window_quits_from_a_race(player: Player) -> None:

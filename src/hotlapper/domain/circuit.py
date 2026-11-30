@@ -57,7 +57,7 @@ class HazardKind(StrEnum):
 class SceneryKind(StrEnum):
     TREE = auto()
     BUSH = auto()
-    BARN = auto()
+    MARQUEE = auto()
     GRANDSTAND = auto()
     MARKER_POST = auto()
 

@@ -6,8 +6,10 @@ from hotlapper.application.loop import STEP, Game
 from hotlapper.application.ports import Seconds
 from hotlapper.domain.circuit import (
     Circuit,
+    Hazard,
     PitArea,
     Point,
+    Scenery,
     Section,
     Side,
     Straight,
@@ -20,7 +22,11 @@ TRIANGLE: tuple[Point, ...] = ((0.5, 0.0), (1.0, 1.0), (0.0, 1.0))
 
 
 def make_circuit(
-    name: str, length: float = 1000, sections: Sequence[Section] = ()
+    name: str,
+    length: float = 1000,
+    sections: Sequence[Section] = (),
+    hazards: Sequence[Hazard] = (),
+    scenery: Sequence[Scenery] = (),
 ) -> Circuit:
     return build_circuit(
         circuit_id=name.lower().replace(" ", "-"),
@@ -29,8 +35,8 @@ def make_circuit(
         width=10,
         skyline="airfield",
         sections=sections or [Straight(length=length)],
-        hazards=[],
-        scenery=[],
+        hazards=hazards,
+        scenery=scenery,
         pit_area=PitArea(side=Side.RIGHT, at=10, length=50),
         outline=TRIANGLE,
     )

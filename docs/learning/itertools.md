@@ -28,7 +28,7 @@ for height, run in groupby(enumerate(heights), key=itemgetter(1)):
 
 `groupby` splits an iterator into runs of neighbours with the same key. The skyline is one height per screen column, so each run of equal heights becomes one box instead of a box per column. Unlike SQL's `GROUP BY`, it only groups *neighbouring* items.
 
-`itemgetter(1)` from the `operator` module is a ready-made `lambda pair: pair[1]`: here it picks the height out of each `(column, height)` pair as the key.
+`itemgetter(1)` from the `operator` module is a ready-made `lambda pair: pair[1]`: here it picks the height out of each `(column, height)` pair as the key. The hazards are sorted furthest first with it too. `attrgetter("ahead")` does the same job for an attribute: it is a ready-made `lambda item: item.ahead`, used to sort everything that stands up from the ground.
 
 ## A neighbour from `collections`: `defaultdict`
 
@@ -38,6 +38,10 @@ for height, run in groupby(enumerate(heights), key=itemgetter(1)):
 
 `pairwise([a, b, c])` gives `(a, b), (b, c)`. A test uses it to check each road strip against the one in front of it.
 
+## Unzipping: `zip(*pairs)`
+
+`zip` is a builtin, but it works in the same lazy way. Given a list of pairs, the `*` passes each pair as a separate argument, so `zip(*[(1, 2), (3, 4)])` gives `(1, 3)` and then `(2, 4)`. A hazard piece uses it to split its outline into distances along and across, so it can average each one to find its middle.
+
 ## Why here
 
 The road is drawn from the segments just ahead of the car, round and round the circuit. `cycle` and `islice` say that directly, with no index arithmetic and no list rebuilt each frame.
@@ -46,4 +50,6 @@ The road is drawn from the segments just ahead of the car, round and round the c
 
 - [`domain/road.py`](../../src/hotlapper/domain/road.py): `visible_segments`, and `_paintwork_by_segment` for `defaultdict`
 - [`domain/race_view.py`](../../src/hotlapper/domain/race_view.py): `_skyline_boxes`
+- [`domain/standing.py`](../../src/hotlapper/domain/standing.py): `standing_sprites` for `attrgetter`
+- [`domain/hazard_view.py`](../../src/hotlapper/domain/hazard_view.py): `_furthest_first` for `itemgetter`, and `_Piece.middle` for unzipping
 - [`tests/test_race_view.py`](../../tests/test_race_view.py): `test_road_strips_run_near_to_far_each_wholly_above_the_last`

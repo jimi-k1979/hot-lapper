@@ -32,8 +32,8 @@ HATCH_RUN: Final = 4.0
 HATCH_WIDTH: Final = 0.8
 HATCH_MARGIN: Final = 0.4
 
-LIGHT_SHADES: Final = (Colour.LIGHT_GREEN, Colour.RED, Colour.MID_GREY)
-DARK_SHADES: Final = (Colour.DARK_GREEN, Colour.WHITE, Colour.DARK_GREY)
+LIGHT_SHADES: Final = (Colour.RED, Colour.MID_GREY)
+DARK_SHADES: Final = (Colour.WHITE, Colour.DARK_GREY)
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +67,41 @@ class _Span:
             _between(self.sideways, self.end_sideways, along),
             _between(self.height, self.end_height, along),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class Spot:
+    x: float
+    y: float
+    scale: float
+    hidden_below: float
+
+
+@dataclass(frozen=True, slots=True)
+class _Stretch:
+    span: _Span
+    hidden_below: float
+
+
+@dataclass(frozen=True, slots=True)
+class RoadView:
+    polygons: tuple[Polygon, ...]
+    camera: Camera
+    stretches: tuple[_Stretch, ...]
+    road_end: Metres
+
+    def spot(self, ahead: Metres, across: Metres) -> Spot | None:
+        first = self.stretches[0].span
+        index = int((ahead - first.ahead) // SEGMENT_LENGTH)
+        if index >= len(self.stretches):
+            return None
+        stretch = self.stretches[index]
+        span = stretch.span
+        section = span.at((ahead - span.ahead) / SEGMENT_LENGTH, self.camera)
+        return Spot(section.x(across), section.y, section.scale, stretch.hidden_below)
+
+    def spot_on_road(self, ahead: Metres, across: Metres) -> Spot | None:
+        return self.spot(ahead, across) if ahead < self.road_end else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,13 +142,16 @@ def road_height(circuit: Circuit, distance: Metres) -> Metres:
     return _between(segment.height, segment.end_height, along)
 
 
-def road_polygons(circuit: Circuit, distance: Metres, lateral: Metres) -> list[Polygon]:
+def road_view(circuit: Circuit, distance: Metres, lateral: Metres) -> RoadView:
     camera = Camera(lateral, road_height(circuit, distance) + EYE_HEIGHT)
     paintwork = _paintwork_by_segment(circuit)
     polygons: list[Polygon] = []
+    stretches: list[_Stretch] = []
+    road_end = math.inf
     bottom = float(CANVAS_HEIGHT)
     unfinished: CrossSection | None = None
     for span, segment in _spans(circuit, distance):
+        stretches.append(_Stretch(span, bottom))
         nearest = max(0.0, (NEAR_PLANE - span.ahead) / SEGMENT_LENGTH)
         if nearest >= 1:
             continue
@@ -126,16 +164,18 @@ def road_polygons(circuit: Circuit, distance: Metres, lateral: Metres) -> list[P
         if _within_a_row(near, far, bottom):
             unfinished = near
             continue
-        if _side_on(near, far, circuit.width / 2):
-            break
         unfinished = None
-        polygons += _surface(near, far, bottom, circuit.width, segment.light_band)
-        for paint in paintwork.get(segment.start, ()):
-            mark = _mark(paint, span, camera, nearest, bottom)
-            if mark is not None:
-                polygons.append(mark)
+        if road_end == math.inf and _side_on(near, far, circuit.width / 2):
+            road_end = span.ahead
+        polygons.append(_grass(near, far, bottom, segment.light_band))
+        if span.ahead < road_end:
+            polygons += _surface(near, far, bottom, circuit.width, segment.light_band)
+            for paint in paintwork.get(segment.start, ()):
+                mark = _mark(paint, span, camera, nearest, bottom)
+                if mark is not None:
+                    polygons.append(mark)
         bottom = far.y
-    return polygons
+    return RoadView(tuple(polygons), camera, tuple(stretches), road_end)
 
 
 def _mark(
@@ -181,16 +221,22 @@ def _within_a_row(near: CrossSection, far: CrossSection, bottom: float) -> bool:
     return round(min(near.y, bottom)) == round(far.y)
 
 
+def _grass(
+    near: CrossSection, far: CrossSection, bottom: float, light: bool
+) -> Polygon:
+    top, base = round(far.y), round(min(near.y, bottom))
+    return Polygon(
+        ((0, base), (CANVAS_WIDTH, base), (CANVAS_WIDTH, top), (0, top)),
+        Colour.LIGHT_GREEN if light else Colour.DARK_GREEN,
+    )
+
+
 def _surface(
     near: CrossSection, far: CrossSection, bottom: float, width: Metres, light: bool
 ) -> list[Polygon]:
-    grass, kerb, road = LIGHT_SHADES if light else DARK_SHADES
+    kerb, road = LIGHT_SHADES if light else DARK_SHADES
     half = width / 2
-    top, base = round(far.y), round(min(near.y, bottom))
     return [
-        Polygon(
-            ((0, base), (CANVAS_WIDTH, base), (CANVAS_WIDTH, top), (0, top)), grass
-        ),
         _quad(near, far, -half - KERB_WIDTH, half + KERB_WIDTH, kerb, bottom),
         _quad(near, far, -half, half, road, bottom),
     ]

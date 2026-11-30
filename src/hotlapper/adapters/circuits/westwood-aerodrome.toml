@@ -237,7 +237,7 @@ at = 1700
 across = 14
 
 [[scenery]]
-kind = "barn"
+kind = "marquee"
 at = 1900
 across = 28
 
