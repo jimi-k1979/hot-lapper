@@ -56,12 +56,12 @@ def test_scenery_doubles_in_size_at_half_the_distance() -> None:
 def test_scenery_is_drawn_back_to_front_even_across_the_line() -> None:
     circuit = park(
         Scenery(SceneryKind.BUSH, at=30, across=20),
-        Scenery(SceneryKind.BARN, at=990, across=-30),
+        Scenery(SceneryKind.MARQUEE, at=990, across=-30),
         Scenery(SceneryKind.TREE, at=60, across=20),
     )
 
     pictures = [sprite.picture for sprite in sprites_at(circuit, 950)]
-    assert pictures == [Picture.TREE, Picture.BUSH, Picture.BARN]
+    assert pictures == [Picture.TREE, Picture.BUSH, Picture.MARQUEE]
 
 
 @pytest.mark.parametrize(

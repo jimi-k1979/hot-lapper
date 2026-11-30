@@ -10,7 +10,7 @@ type Pixels = tuple[tuple[Colour | None, ...], ...]
 class Picture(Enum):
     TREE = auto()
     BUSH = auto()
-    BARN = auto()
+    MARQUEE = auto()
     GRANDSTAND = auto()
     MARKER_POST = auto()
     ARROW_LEFT = auto()
@@ -87,17 +87,17 @@ PICTURES: Final[Mapping[Picture, Pixels]] = {
         FFDDFFFFDDFFFFF.
         .FFFFFFFFFFFFF..
     """),
-    Picture.BARN: _pixels("""
-        ..............
-        .....RRRR.....
-        ...RRRRRRRR...
-        .RRRRRRRRRRRR.
-        RRRRRRRRRRRRRR
-        .BBBBBBBBBBBB.
-        .BKKBBBBBBKKB.
-        .BKKBKKKKBKKB.
-        .BBBBKWWKBBBB.
-        .BBBBKWWKBBBB.
+    Picture.MARQUEE: _pixels("""
+        ....WW......WW......WW....
+        ...WWWL....WWWL....WWWL...
+        .WWWWWLLWWWWWWLLWWWWWWLLW.
+        WWWWWWLLLWWWWWLLLWWWWWLLLW
+        RRRRRRRRRRRRRRRRRRRRRRRRRR
+        .LWWWWWWLWWWWWWWLWWWWWWWL.
+        .LWNNNNWLWKKKKKWLWNNNNNWL.
+        .LWNNNNWLWKKKKKWLWNNNNNWL.
+        .LWWWWWWLWKKKKKWLWWWWWWWL.
+        .LWWWWWWLWKKKKKWLWWWWWWWL.
     """),
     Picture.GRANDSTAND: _pixels("""
         ........................TTTT

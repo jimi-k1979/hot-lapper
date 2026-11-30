@@ -12,7 +12,7 @@ from hotlapper.domain.road import NEAR_PLANE, RoadView
 SCENERY_PICTURES: Final[Mapping[SceneryKind, Picture]] = {
     SceneryKind.TREE: Picture.TREE,
     SceneryKind.BUSH: Picture.BUSH,
-    SceneryKind.BARN: Picture.BARN,
+    SceneryKind.MARQUEE: Picture.MARQUEE,
     SceneryKind.GRANDSTAND: Picture.GRANDSTAND,
     SceneryKind.MARKER_POST: Picture.MARKER_POST,
 }
@@ -23,7 +23,7 @@ ARROW_PICTURES: Final[Mapping[Side, Picture]] = {
 SIZES: Final[Mapping[Picture, tuple[Metres, Metres]]] = {
     Picture.TREE: (4.8, 8),
     Picture.BUSH: (3, 1.5),
-    Picture.BARN: (9.8, 7),
+    Picture.MARQUEE: (12, 4.6),
     Picture.GRANDSTAND: (14, 6),
     Picture.MARKER_POST: (0.8, 2.4),
     Picture.ARROW_LEFT: (2.4, 1.8),

@@ -55,7 +55,7 @@ length = 5
 width = 1.5
 
 [[scenery]]
-kind = "barn"
+kind = "marquee"
 at = 120
 across = 25
 """
@@ -80,7 +80,7 @@ def test_a_circuit_file_loads_into_a_circuit_named_by_its_stem(tmp_path: Path) -
     assert circuit.segment_at(495).end_height == pytest.approx(4)
     assert circuit.pit_area == PitArea(Side.LEFT, at=10, length=50)
     assert circuit.hazards == (Hazard(HazardKind.GLASS, 300, -2, 5, 1.5),)
-    assert circuit.scenery == (Scenery(SceneryKind.BARN, 120, 25),)
+    assert circuit.scenery == (Scenery(SceneryKind.MARQUEE, 120, 25),)
     assert circuit.outline == ((0.5, 0.0), (1.0, 1.0), (0.0, 1.0))
 
 
@@ -99,7 +99,7 @@ def test_a_circuit_file_loads_into_a_circuit_named_by_its_stem(tmp_path: Path) -
             'kind = "straight"', 'kind = "hairpin"', "sections[0].kind", id="section"
         ),
         pytest.param('"glass"', '"sand"', "hazards[0].kind", id="hazard kind"),
-        pytest.param('"barn"', '"castle"', "scenery[0].kind", id="scenery kind"),
+        pytest.param('"marquee"', '"castle"', "scenery[0].kind", id="scenery kind"),
         pytest.param('"right"', '"up"', "sections[1].turn", id="turn"),
         pytest.param("length = 500", "length = 502", "sections[0].length", id="part"),
         pytest.param("enter = 20", "enter = 22.5", "sections[1].enter", id="ramp"),
