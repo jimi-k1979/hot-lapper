@@ -44,6 +44,7 @@ def test_a_missing_file_means_no_records_and_no_warning(
         pytest.param(b"", id="empty"),
         pytest.param(b'{"version": 1, "rec', id="cut short"),
         pytest.param(b"\xff\xfe", id="not text"),
+        pytest.param(b"[" * 200_000, id="nested too deeply"),
         pytest.param(b"[]", id="not an object"),
         pytest.param(b'{"records": {}}', id="no version"),
         pytest.param(b'{"version": 2, "records": {}}', id="unknown version"),
@@ -63,12 +64,13 @@ def test_a_corrupt_file_means_no_records_and_is_set_aside_with_a_warning(
     store = JsonLapRecordStore(path)
 
     assert store.load() == {}
+    bad = path.with_name("lap-records.json.bad")
     [warning] = caplog.records
     assert warning.levelname == "WARNING"
-    assert str(path) in warning.getMessage()
+    assert str(bad) in warning.getMessage()
 
     store.save({"short-park": 77_408})
-    assert path.with_name("lap-records.json.bad").read_bytes() == content
+    assert bad.read_bytes() == content
     assert store.load() == {"short-park": 77_408}
 
 

@@ -20,9 +20,8 @@ class JsonLapRecordStore:
             return _parse(self._path.read_text("utf-8"))
         except FileNotFoundError:
             return {}
-        except (OSError, ValueError) as error:
-            logger.warning("Can't use the lap records in %s: %s", self._path, error)
-            self._set_aside()
+        except (OSError, ValueError, RecursionError) as error:
+            self._set_aside(error)
             return {}
 
     def save(self, records: LapRecords) -> None:
@@ -33,9 +32,11 @@ class JsonLapRecordStore:
         except OSError as error:
             logger.warning("Can't save the lap records to %s: %s", self._path, error)
 
-    def _set_aside(self) -> None:
+    def _set_aside(self, problem: Exception) -> None:
+        bad = self._path.with_name(f"{self._path.name}.bad")
+        logger.warning("Can't use the lap records, so moving to %s: %s", bad, problem)
         try:
-            self._path.replace(self._path.with_name(f"{self._path.name}.bad"))
+            self._path.replace(bad)
         except OSError as error:
             logger.warning("Can't set %s aside: %s", self._path, error)
 

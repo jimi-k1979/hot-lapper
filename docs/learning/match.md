@@ -21,8 +21,8 @@ The kinds of pattern used so far:
 - **Sequence patterns**, `match command, title.item:` then `case Command.CONFIRM, TitleItem.QUIT:`: matching a tuple lets one `case` depend on two values at once. Each position takes its own pattern, so `case (Command.BACK, _):` ignores the second.
 - **`as` patterns**, `case Racing(pause=PauseItem() as item):`: the race is paused only if `pause` holds a `PauseItem` rather than `None`. `PauseItem()` checks that, and `as item` binds the value, so mypy knows `item` can't be `None`.
 - **Capture patterns**, `case outcome:`: a bare name matches whatever is left and binds it. In `_race_on` it comes after `case None:`, so mypy knows the captured `outcome` is a real `RaceOutcome`.
-- **Mapping patterns**, `case {"version": 1, "records": dict() as records}`: the value must be a mapping with both keys, and each key's value must fit its own pattern. Extra keys are ignored. `dict()` is a class pattern, so `records` must be a dictionary.
-- **Built-in types**, `best_lap=int() as lap`: matches any `int` and binds it. A `LapTime | None` becomes a plain `LapTime`, as with `PauseItem()` above.
+- **Mapping patterns**, `case {"version": 1, "records": dict() as records}`: the value must be a mapping with both keys, and each key's value must fit its own pattern. Extra keys are ignored. `dict()` is a class pattern, so `records` must be a dictionary. The `1` is a **literal pattern**, compared with `==`.
+- **Built-in types**, `best_lap=int() as best_lap`: matches any `int` and binds it. `bool` is a subclass of `int`, so `int()` would match `True` as well. JSON can contain `true`, so `_parse` checks each time with `type(time) is int`, which is only true for a real `int`. A `LapTime | None` matched this way becomes a plain `LapTime`, as with `PauseItem()` above.
 
 ## Why here
 

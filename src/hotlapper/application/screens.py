@@ -110,11 +110,11 @@ def _update_records(
     records: LapRecords,
 ) -> tuple[Screen | None, LapRecords]:
     match screen, next_screen:
-        case Racing(), Results(choices=choices, best_lap=int() as lap) as results:
+        case Racing(), Results(choices=choices, best_lap=int() as best_lap) as results:
             circuit_id = circuits[choices.circuit].circuit_id
-            if breaks_record(lap, records.get(circuit_id)):
+            if breaks_record(best_lap, records.get(circuit_id)):
                 broken = replace(results, record_broken=True)
-                return broken, {**records, circuit_id: lap}
+                return broken, {**records, circuit_id: best_lap}
     return next_screen, records
 
 
