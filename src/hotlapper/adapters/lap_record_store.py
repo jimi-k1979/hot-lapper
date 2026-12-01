@@ -14,17 +14,28 @@ logger = logging.getLogger(__name__)
 class JsonLapRecordStore:
     def __init__(self, path: Path) -> None:
         self._path = path
+        self._can_save = True
 
     def load(self) -> LapRecords:
         try:
             return _parse(self._path.read_text("utf-8"))
         except FileNotFoundError:
             return {}
-        except (OSError, ValueError, RecursionError) as error:
+        except OSError as error:
+            self._can_save = False
+            logger.warning(
+                "Can't read %s, so lap records won't be saved this session: %s",
+                self._path,
+                error,
+            )
+            return {}
+        except (ValueError, RecursionError) as error:
             self._set_aside(error)
             return {}
 
     def save(self, records: LapRecords) -> None:
+        if not self._can_save:
+            return
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
             with _atomic_write(self._path) as file:

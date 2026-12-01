@@ -74,14 +74,23 @@ def test_a_corrupt_file_means_no_records_and_is_set_aside_with_a_warning(
     assert store.load() == {"short-park": 77_408}
 
 
-def test_a_file_that_cannot_be_read_or_set_aside_still_means_no_records(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+def test_an_unreadable_file_is_left_alone_and_nothing_is_saved_that_session(
+    path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    blocker = tmp_path / "hot-lapper"
-    blocker.write_text("not a directory")
+    JsonLapRecordStore(path).save({"short-park": 77_408})
+    path.chmod(0o000)
+    store = JsonLapRecordStore(path)
 
-    assert JsonLapRecordStore(blocker / "lap-records.json").load() == {}
-    assert {record.levelname for record in caplog.records} == {"WARNING"}
+    assert store.load() == {}
+    [warning] = caplog.records
+    assert warning.levelname == "WARNING"
+    assert str(path) in warning.getMessage()
+    assert "won't be saved" in warning.getMessage()
+
+    store.save({"short-park": 90_000})
+    path.chmod(0o600)
+    assert list(path.parent.iterdir()) == [path]
+    assert JsonLapRecordStore(path).load() == {"short-park": 77_408}
 
 
 def test_a_failed_save_warns_and_carries_on(
