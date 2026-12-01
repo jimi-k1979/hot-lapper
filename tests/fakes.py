@@ -17,6 +17,7 @@ from hotlapper.domain.circuit import (
 )
 from hotlapper.domain.controls import Command, Controls
 from hotlapper.domain.frame import Frame
+from hotlapper.domain.lap_time import LapRecords
 
 TRIANGLE: tuple[Point, ...] = ((0.5, 0.0), (1.0, 1.0), (0.0, 1.0))
 
@@ -81,12 +82,30 @@ class RecordingRenderer:
         self.fullscreen_toggles += 1
 
 
+class InMemoryLapRecordStore:
+    def __init__(self, records: LapRecords | None = None) -> None:
+        self._records = records or {}
+        self.saves: list[LapRecords] = []
+
+    def load(self) -> LapRecords:
+        return self._records
+
+    def save(self, records: LapRecords) -> None:
+        self._records = records
+        self.saves.append(records)
+
+
 class Player:
-    def __init__(self, circuits: Sequence[Circuit]) -> None:
+    def __init__(
+        self, circuits: Sequence[Circuit], records: LapRecords | None = None
+    ) -> None:
         self._clock = FakeClock()
         self._keyboard = ScriptedKeyboard()
         self._renderer = RecordingRenderer()
-        self.game = Game(self._clock, self._keyboard, self._renderer, circuits)
+        self.store = InMemoryLapRecordStore(records)
+        self.game = Game(
+            self._clock, self._keyboard, self._renderer, self.store, circuits
+        )
 
     def press(self, *commands: Command) -> None:
         for command in commands:

@@ -25,7 +25,7 @@ def test_the_display_opens_draws_the_menus_and_closes() -> None:
     with PygameDisplay() as display:
         display.present(title_frame(TitleItem.START, None))
         display.toggle_fullscreen()
-        display.present(circuit_select_frame(load_circuits(), 0, laps=3))
+        display.present(circuit_select_frame(load_circuits(), 0, {}, laps=3))
         display.toggle_fullscreen()
         display.present(car_select_frame(0))
         [circuit, *_] = load_circuits()
@@ -33,7 +33,7 @@ def test_the_display_opens_draws_the_menus_and_closes() -> None:
             race = start_race(circuit, 3)
             display.present(race_frame(circuit, car, race))
             display.present(race_frame(circuit, car, race, PauseItem.RESUME))
-        display.present(results_frame(RaceOutcome.RETIRED, 2, 77_408))
+        display.present(results_frame(RaceOutcome.RETIRED, 2, 77_408, 77_408, True))
         assert pygame.display.get_init()
 
     assert not pygame.display.get_init()

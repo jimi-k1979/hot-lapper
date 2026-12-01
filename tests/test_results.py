@@ -159,7 +159,8 @@ def test_closing_the_window_quits_from_the_results() -> None:
 def test_the_results_show_the_outcome_its_lap_and_the_best_lap(
     outcome: RaceOutcome, label: str, best_lap: int | None, shown: str
 ) -> None:
-    texts = [text.string for text in results_frame(outcome, 7, best_lap).texts]
+    frame = results_frame(outcome, 7, best_lap, record=None, record_broken=False)
+    texts = [text.string for text in frame.texts]
 
     assert f"{label} ON LAP 7" in texts
     assert shown in texts

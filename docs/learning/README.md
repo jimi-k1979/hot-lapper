@@ -9,7 +9,7 @@ Short explainers for the Python features Hot Lapper uses. Each one is written in
 - [`match` statements](match.md): branching on screens, frames and keys
 - [`type` aliases](type-aliases.md): naming `Seconds`, `Frame` and `Screen`
 - [Constructor injection](constructor-injection.md): wiring the game in one composition root
-- [Context managers](context-managers.md): the pygame display's lifecycle, and `Self`
+- [Context managers](context-managers.md): the pygame display's lifecycle, `Self`, and `@contextmanager` for the atomic write of the lap records
 - [Enums](enums.md): commands, palette colours and the words in circuit files
 - [`Final`](final.md): constants mypy won't let you reassign
 - [Generic functions](generics.md): one typed `choice` for every enum a circuit file uses
@@ -17,3 +17,4 @@ Short explainers for the Python features Hot Lapper uses. Each one is written in
 - [Hypothesis](hypothesis.md): property tests for segment lookup round the loop
 - [Generators](generators.md): the font yielding pixel rectangles, and the road's segments and paintwork
 - [`itertools`](itertools.md): visible segments wrapping round the loop, and skyline runs
+- [Logging](logging.md): warning about a bad lap-records file without stopping the game

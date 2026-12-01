@@ -3,7 +3,13 @@ import pytest
 from hotlapper.application.loop import STEP, Game
 from hotlapper.domain.controls import Command
 from hotlapper.domain.frame import MenuFrame
-from tests.fakes import FakeClock, RecordingRenderer, ScriptedKeyboard, make_circuit
+from tests.fakes import (
+    FakeClock,
+    InMemoryLapRecordStore,
+    RecordingRenderer,
+    ScriptedKeyboard,
+    make_circuit,
+)
 
 
 @pytest.fixture
@@ -25,7 +31,8 @@ def renderer() -> RecordingRenderer:
 def game(
     clock: FakeClock, keyboard: ScriptedKeyboard, renderer: RecordingRenderer
 ) -> Game:
-    return Game(clock, keyboard, renderer, [make_circuit("Test Park")])
+    store = InMemoryLapRecordStore()
+    return Game(clock, keyboard, renderer, store, [make_circuit("Test Park")])
 
 
 def test_the_game_starts_on_the_title_screen(
