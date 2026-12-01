@@ -8,7 +8,7 @@ from hotlapper.domain.circuit import Circuit
 from hotlapper.domain.cockpit import cockpit_shapes, read_dashboard
 from hotlapper.domain.frame import Box, RaceFrame
 from hotlapper.domain.hazard_view import hazard_polygons, sparkles
-from hotlapper.domain.overlay import overlay_shapes
+from hotlapper.domain.overlay import PauseItem, overlay_shapes, timing_strip_shapes
 from hotlapper.domain.palette import Colour
 from hotlapper.domain.race import Race
 from hotlapper.domain.road import (
@@ -25,7 +25,9 @@ PALE_BAND: Final = 8
 SKYLINE_DISTANCE: Final = 800
 
 
-def race_frame(circuit: Circuit, car: CarSpec, race: Race) -> RaceFrame:
+def race_frame(
+    circuit: Circuit, car: CarSpec, race: Race, pause: PauseItem | None = None
+) -> RaceFrame:
     eye = road_height(circuit, race.distance) + EYE_HEIGHT
     base = HORIZON + round(eye * FOCAL_LENGTH / SKYLINE_DISTANCE)
     haze = base - PALE_BAND
@@ -46,7 +48,8 @@ def race_frame(circuit: Circuit, car: CarSpec, race: Race) -> RaceFrame:
         ),
         dashboard=dashboard,
         cockpit=tuple(cockpit_shapes(car, dashboard, race.distance)),
-        overlay=tuple(overlay_shapes(race)),
+        timing_strip=tuple(timing_strip_shapes(race)),
+        overlay=tuple(overlay_shapes(race, pause)),
     )
 
 

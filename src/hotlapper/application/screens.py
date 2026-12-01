@@ -6,19 +6,23 @@ from hotlapper.domain.car import CAR_ROSTER
 from hotlapper.domain.circuit import Circuit
 from hotlapper.domain.controls import Command, Controls
 from hotlapper.domain.frame import Frame
+from hotlapper.domain.lap_time import LapTime
 from hotlapper.domain.menus import (
     Answer,
     TitleItem,
     car_select_frame,
     circuit_select_frame,
+    results_frame,
     title_frame,
 )
-from hotlapper.domain.race import Race, drive, start_race
+from hotlapper.domain.overlay import PauseItem
+from hotlapper.domain.race import Race, RaceOutcome, drive, start_race
 from hotlapper.domain.race_view import race_frame
 
 FIRST_LAP_COUNT: Final = 3
 MIN_LAPS: Final = 1
 MAX_LAPS: Final = 15
+STRANDED_SHOWN_FOR: Final = 2.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,9 +59,19 @@ class CarSelect:
 class Racing:
     choices: Choices
     race: Race
+    pause: PauseItem | None = None
+    ended_for: float = 0
 
 
-type Screen = Title | CircuitSelect | LapCount | CarSelect | Racing
+@dataclass(frozen=True, slots=True)
+class Results:
+    choices: Choices
+    outcome: RaceOutcome
+    lap: int
+    best_lap: LapTime | None
+
+
+type Screen = Title | CircuitSelect | LapCount | CarSelect | Racing | Results
 
 
 def transition(
@@ -69,11 +83,24 @@ def transition(
             break
         next_screen = _on(next_screen, command, circuits)
     match next_screen:
-        case Racing(choices=choices, race=race):
-            circuit = circuits[choices.circuit]
-            car = CAR_ROSTER[choices.car]
-            return Racing(choices, drive(race, controls, circuit, car, dt))
+        case Racing(pause=None):
+            return _race_on(next_screen, controls, circuits, dt)
     return next_screen
+
+
+def _race_on(
+    racing: Racing, controls: Controls, circuits: Sequence[Circuit], dt: float
+) -> Racing | Results:
+    choices = racing.choices
+    circuit, car = circuits[choices.circuit], CAR_ROSTER[choices.car]
+    race = drive(racing.race, controls, circuit, car, dt)
+    match race.outcome:
+        case None:
+            return replace(racing, race=race)
+        case RaceOutcome.STRANDED if racing.ended_for < STRANDED_SHOWN_FOR:
+            return replace(racing, race=race, ended_for=racing.ended_for + dt)
+        case outcome:
+            return _results(choices, race, outcome)
 
 
 def _on(screen: Screen, command: Command, circuits: Sequence[Circuit]) -> Screen | None:
@@ -90,8 +117,12 @@ def _on(screen: Screen, command: Command, circuits: Sequence[Circuit]) -> Screen
             return _lap_count(screen, command)
         case CarSelect():
             return _car_select(screen, command, circuits)
+        case Racing(pause=PauseItem() as item):
+            return _pause_menu(screen, item, command)
         case Racing():
-            return screen
+            return _racing(screen, command)
+        case Results(choices=choices):
+            return CircuitSelect(choices) if command is Command.CONFIRM else screen
 
 
 def _title(title: Title, command: Command) -> Screen | None:
@@ -156,10 +187,34 @@ def _car_select(
             car = _moved(choices.car, command, 0, len(CAR_ROSTER) - 1)
             return CarSelect(replace(choices, car=car))
         case Command.CONFIRM:
-            return Racing(choices, start_race(circuits[choices.circuit]))
+            circuit = circuits[choices.circuit]
+            return Racing(choices, start_race(circuit, choices.laps))
         case Command.BACK:
             return CircuitSelect(choices)
     return select
+
+
+def _racing(racing: Racing, command: Command) -> Racing:
+    if command is Command.BACK and racing.race.outcome is None:
+        return replace(racing, pause=PauseItem.RESUME)
+    return racing
+
+
+def _pause_menu(racing: Racing, item: PauseItem, command: Command) -> Racing | Results:
+    items = list(PauseItem)
+    match command, item:
+        case ((Command.UP | Command.DOWN), _):
+            index = _moved(items.index(item), command, 0, len(items) - 1)
+            return replace(racing, pause=items[index])
+        case (Command.CONFIRM, PauseItem.RESUME) | (Command.BACK, _):
+            return replace(racing, pause=None)
+        case Command.CONFIRM, PauseItem.RETIRE:
+            return _results(racing.choices, racing.race, RaceOutcome.RETIRED)
+    return racing
+
+
+def _results(choices: Choices, race: Race, outcome: RaceOutcome) -> Results:
+    return Results(choices, outcome, race.lap, race.best_lap)
 
 
 def _moved(value: int, command: Command, lowest: int, highest: int) -> int:
@@ -177,5 +232,8 @@ def frame_for(screen: Screen, circuits: Sequence[Circuit]) -> Frame:
             return circuit_select_frame(circuits, choices.circuit, laps)
         case CarSelect(choices=choices):
             return car_select_frame(choices.car)
-        case Racing(choices=choices, race=race):
-            return race_frame(circuits[choices.circuit], CAR_ROSTER[choices.car], race)
+        case Racing(choices=choices, race=race, pause=pause):
+            circuit, car = circuits[choices.circuit], CAR_ROSTER[choices.car]
+            return race_frame(circuit, car, race, pause)
+        case Results(outcome=outcome, lap=lap, best_lap=best_lap):
+            return results_frame(outcome, lap, best_lap)

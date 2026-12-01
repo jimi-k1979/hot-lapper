@@ -17,6 +17,7 @@ from hotlapper.domain.circuit import (
     Segment,
 )
 from hotlapper.domain.controls import Command, Controls
+from hotlapper.domain.lap_time import LapTime, to_lap_time
 
 GRAVITY: Final = 9.81
 CAR_MASS: Final = 600.0
@@ -39,7 +40,9 @@ LIGHT_INTERVAL: Final = 1.0
 
 
 class RaceOutcome(Enum):
+    FINISHED = auto()
     STRANDED = auto()
+    RETIRED = auto()
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,16 +62,25 @@ class Race:
     until_green: float = 0
     launch_left: float = 0
     clock: float = 0
+    lap_count: int = 1
+    crossings: int = 0
+    lap_started: LapTime = 0
+    best_lap: LapTime | None = None
     stranded_timer: float = 0
     outcome: RaceOutcome | None = None
 
+    @property
+    def lap(self) -> int:
+        return max(1, min(self.crossings, self.lap_count))
 
-def start_race(circuit: Circuit) -> Race:
+
+def start_race(circuit: Circuit, lap_count: int) -> Race:
     pole = circuit.grid[0]
     return Race(
         distance=pole.at - GRID_BOX_LENGTH / 2,
         lateral=pole.across,
         until_green=RED_LIGHTS * LIGHT_INTERVAL,
+        lap_count=lap_count,
     )
 
 
@@ -93,6 +105,7 @@ def drive(
     road_revs = _revs(car, gear, speed)
     revs = _launch_revs(race, road_revs, dt) if launching else road_revs
     travelled = speed * dt
+    distance = race.distance + travelled
     limit = circuit.width / 2 + OUTER_LIMIT
     steering = _steering(controls)
     sideways = _steering_speed(steering, car, speed) - _push(segment, car, speed)
@@ -101,7 +114,7 @@ def drive(
         race,
         launch_left=max(0.0, race.launch_left - dt),
         clock=race.clock + dt,
-        distance=(race.distance + travelled) % circuit.length,
+        distance=distance % circuit.length,
         lateral=max(-limit, min(lateral, limit)),
         speed=speed,
         heading=race.heading + segment.curve * travelled,
@@ -110,7 +123,25 @@ def drive(
         revs=revs,
         heat=_heat(race.heat, revs, car, dt),
     )
-    return _check_stranded(moved, circuit, dt)
+    moved = _check_stranded(moved, circuit, dt)
+    if distance < circuit.length:
+        return moved
+    until_crossing = (circuit.length - race.distance) / travelled * dt
+    return _cross_line(moved, to_lap_time(race.clock + until_crossing))
+
+
+def _cross_line(race: Race, at: LapTime) -> Race:
+    crossings = race.crossings + 1
+    if crossings == 1:
+        return replace(race, crossings=crossings)
+    lap_time = at - race.lap_started
+    return replace(
+        race,
+        crossings=crossings,
+        lap_started=at,
+        best_lap=lap_time if race.best_lap is None else min(lap_time, race.best_lap),
+        outcome=RaceOutcome.FINISHED if crossings > race.lap_count else race.outcome,
+    )
 
 
 def _hold(race: Race, controls: Controls, car: CarSpec, dt: float) -> Race:

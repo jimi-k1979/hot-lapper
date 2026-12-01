@@ -12,8 +12,10 @@ from hotlapper.domain.menus import (
     TitleItem,
     car_select_frame,
     circuit_select_frame,
+    results_frame,
     title_frame,
 )
+from hotlapper.domain.overlay import PauseItem
 from hotlapper.domain.pictures import Picture
 from hotlapper.domain.race import RaceOutcome, start_race
 from hotlapper.domain.race_view import race_frame
@@ -28,7 +30,10 @@ def test_the_display_opens_draws_the_menus_and_closes() -> None:
         display.present(car_select_frame(0))
         [circuit, *_] = load_circuits()
         for car in CAR_ROSTER:
-            display.present(race_frame(circuit, car, start_race(circuit)))
+            race = start_race(circuit, 3)
+            display.present(race_frame(circuit, car, race))
+            display.present(race_frame(circuit, car, race, PauseItem.RESUME))
+        display.present(results_frame(RaceOutcome.RETIRED, 2, 77_408))
         assert pygame.display.get_init()
 
     assert not pygame.display.get_init()
@@ -41,14 +46,14 @@ def test_the_display_draws_every_picture() -> None:
     )
     with PygameDisplay() as display:
         [circuit, *_] = load_circuits()
-        frame = race_frame(circuit, CAR_ROSTER[0], start_race(circuit))
+        frame = race_frame(circuit, CAR_ROSTER[0], start_race(circuit, 3))
         display.present(replace(frame, sprites=sprites))
 
 
 def test_the_display_draws_the_off_road_overlays() -> None:
     with PygameDisplay() as display:
         [circuit, *_] = load_circuits()
-        off = replace(start_race(circuit), stranded_timer=0.1)
+        off = replace(start_race(circuit, 3), stranded_timer=0.1)
         stranded = replace(off, outcome=RaceOutcome.STRANDED)
         for race in (off, stranded):
             display.present(race_frame(circuit, CAR_ROSTER[0], race))

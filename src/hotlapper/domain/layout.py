@@ -7,6 +7,12 @@ from hotlapper.domain.frame import Box, Shape, Text
 from hotlapper.domain.palette import Colour
 
 CENTRE: Final = CANVAS_WIDTH // 2
+SELECTED: Final = Colour.AMBER
+UNSELECTED: Final = Colour.LIGHT_GREY
+
+
+def highlight(selected: bool) -> Colour:
+    return SELECTED if selected else UNSELECTED
 
 
 def centred(
