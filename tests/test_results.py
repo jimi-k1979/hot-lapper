@@ -22,6 +22,12 @@ def start(fewer_laps: int = 0, car: int = 0) -> Player:
     return player
 
 
+def racing(player: Player) -> Racing:
+    screen = player.game.screen
+    assert isinstance(screen, Racing)
+    return screen
+
+
 def wait_for_results(player: Player) -> Racing:
     last = player.game.screen
     for _ in range(ONE_MINUTE):
@@ -70,13 +76,45 @@ def test_lap_1_includes_the_run_up_from_green() -> None:
     assert 0 <= results.best_lap - last.race.clock * 1000 <= 17
 
 
+def test_the_last_lap_ends_when_the_car_crosses_the_line_not_when_the_step_ends() -> (
+    None
+):
+    player = start(fewer_laps=2)
+    player.hold(THROTTLE)
+    last = wait_for_results(player).race
+
+    results = player.game.screen
+    assert isinstance(results, Results)
+    assert results.best_lap is not None
+    into_the_step = (SHORT.length - last.distance) / last.speed * 1000
+    # Well inside the 16.7 ms step, so neither of its ends would pass.
+    assert 3 < into_the_step < 13
+    assert results.best_lap == pytest.approx(last.clock * 1000 + into_the_step, abs=1)
+
+
+def test_a_slower_lap_does_not_replace_the_best_lap() -> None:
+    player = start()
+    player.hold(THROTTLE)
+    while racing(player).race.lap < 3 and player.game.steps < ONE_MINUTE:
+        player.wait(1)
+    best_lap = racing(player).race.best_lap
+    player.hold(Controls(brake=True))
+    player.wait(10 * 60)
+    player.hold(THROTTLE)
+    wait_for_results(player)
+
+    results = player.game.screen
+    assert isinstance(results, Results)
+    assert results.outcome is RaceOutcome.FINISHED
+    assert best_lap is not None
+    assert results.best_lap == best_lap
+
+
 def test_stranded_shows_for_a_moment_before_the_results() -> None:
     player = start()
     player.wait_for_green()
     player.hold(OFF_ROAD_KEYS)
-    while (racing := player.game.screen) and isinstance(racing, Racing):
-        if racing.race.outcome is not None:
-            break
+    while racing(player).race.outcome is None and player.game.steps < ONE_MINUTE:
         player.wait(1)
     ended_at = player.game.steps
     last = wait_for_results(player)
@@ -107,15 +145,22 @@ def test_closing_the_window_quits_from_the_results() -> None:
     assert not player.game.running
 
 
-@pytest.mark.parametrize("outcome", RaceOutcome)
+@pytest.mark.parametrize(
+    ("outcome", "label"),
+    [
+        (RaceOutcome.FINISHED, "FINISHED"),
+        (RaceOutcome.STRANDED, "STRANDED"),
+        (RaceOutcome.RETIRED, "RETIRED"),
+    ],
+)
 @pytest.mark.parametrize(
     ("best_lap", "shown"), [(77_408, "BEST LAP 1:17.40"), (None, "BEST LAP --:--.--")]
 )
 def test_the_results_show_the_outcome_its_lap_and_the_best_lap(
-    outcome: RaceOutcome, best_lap: int | None, shown: str
+    outcome: RaceOutcome, label: str, best_lap: int | None, shown: str
 ) -> None:
     texts = [text.string for text in results_frame(outcome, 7, best_lap).texts]
 
-    assert f"{outcome.name} ON LAP 7" in texts
+    assert f"{label} ON LAP 7" in texts
     assert shown in texts
     assert set("".join(texts)) <= FONTS[Font.LARGE].keys()

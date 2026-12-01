@@ -38,7 +38,7 @@ The cockpit is built the same way. `cockpit_shapes` uses `yield from` on one sma
 - [`adapters/pygame_display.py`](../../src/hotlapper/adapters/pygame_display.py): `_draw_shapes`
 - [`domain/road.py`](../../src/hotlapper/domain/road.py): `visible_segments`, `_spans` and `_paintwork`
 - [`domain/cockpit.py`](../../src/hotlapper/domain/cockpit.py): `cockpit_shapes` and the parts it yields from
-- [`domain/overlay.py`](../../src/hotlapper/domain/overlay.py): `timing_strip_shapes`, and `overlay_shapes`, which yields nothing when there is no message to show
+- [`domain/overlay.py`](../../src/hotlapper/domain/overlay.py): `timing_strip_shapes`, and `overlay_shapes`, which yields nothing when there are no lights, warnings or pause menu to show
 - [`domain/standing.py`](../../src/hotlapper/domain/standing.py): `standing_sprites` and `_standing`
 - [`domain/hazard_view.py`](../../src/hotlapper/domain/hazard_view.py): `hazard_polygons` and `sparkles`, both fed by `_pieces`
 - [`domain/skyline.py`](../../src/hotlapper/domain/skyline.py): `_block` and `_mound`, yielding skyline columns

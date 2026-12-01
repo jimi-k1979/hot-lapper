@@ -78,13 +78,18 @@ def transition(
     screen: Screen, controls: Controls, circuits: Sequence[Circuit], dt: float
 ) -> Screen | None:
     next_screen: Screen | None = screen
+    race_commands: list[Command] = []
     for command in controls.commands:
-        if next_screen is None:
-            break
+        match next_screen:
+            case None:
+                break
+            case Racing(pause=None):
+                race_commands.append(command)
         next_screen = _on(next_screen, command, circuits)
     match next_screen:
         case Racing(pause=None):
-            return _race_on(next_screen, controls, circuits, dt)
+            race_controls = replace(controls, commands=tuple(race_commands))
+            return _race_on(next_screen, race_controls, circuits, dt)
     return next_screen
 
 

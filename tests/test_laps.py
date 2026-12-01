@@ -83,7 +83,7 @@ def test_completing_the_lap_count_finishes_the_race_on_its_last_lap() -> None:
     assert step(finished) == finished
 
 
-def test_crossing_the_final_line_as_the_stranded_timer_runs_out_is_finished() -> None:
+def test_completing_the_last_lap_as_the_stranded_timer_runs_out_is_finished() -> None:
     race = Race(
         distance=999.5, lateral=8, speed=60, crossings=1, stranded_timer=STRANDED_AFTER
     )

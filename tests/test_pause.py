@@ -14,6 +14,7 @@ ENTER, ESC = Command.CONFIRM, Command.BACK
 THROTTLE = Controls(accelerate=True)
 OFF_ROAD_KEYS = Controls(steer_left_fast=True, accelerate=True)
 ONE_SECOND = 60
+ONE_MINUTE = 60 * ONE_SECOND
 
 
 @pytest.fixture
@@ -118,6 +119,32 @@ def test_gear_changes_while_paused_are_ignored(player: Player) -> None:
     assert race(player).gear == 1
 
 
+@pytest.mark.parametrize(
+    ("first", "together"),
+    [
+        pytest.param([ESC], [Command.GEAR_UP, ESC], id="just before resuming"),
+        pytest.param([], [ESC, Command.GEAR_UP, ESC], id="in a moment's pause"),
+    ],
+)
+def test_a_gear_change_while_paused_is_ignored_even_in_the_step_that_resumes(
+    player: Player, first: list[Command], together: list[Command]
+) -> None:
+    player.wait_for_green()
+    player.press(*first)
+    player.press_together(*together)
+
+    assert racing(player).pause is None
+    assert race(player).gear == 1
+
+
+def test_a_gear_change_just_after_resuming_counts(player: Player) -> None:
+    player.wait_for_green()
+    player.press(ESC)
+    player.press_together(ESC, Command.GEAR_UP)
+
+    assert race(player).gear == 2
+
+
 def test_the_start_sequence_can_be_paused(player: Player) -> None:
     player.press(ESC)
     held = race(player)
@@ -142,7 +169,7 @@ def test_retiring_keeps_the_best_lap_but_not_the_lap_cut_short() -> None:
     player = Player([make_circuit("Short Park", 200)])
     player.press(ENTER, ENTER, ENTER, ENTER)
     player.hold(THROTTLE)
-    while race(player).best_lap is None:
+    while race(player).best_lap is None and player.game.steps < ONE_MINUTE:
         player.wait(1)
     first_lap = race(player).best_lap
     player.wait(10)
@@ -158,7 +185,7 @@ def test_retiring_keeps_the_best_lap_but_not_the_lap_cut_short() -> None:
 def test_a_race_that_has_already_ended_cannot_be_paused(player: Player) -> None:
     player.wait_for_green()
     player.hold(OFF_ROAD_KEYS)
-    while race(player).outcome is None:
+    while race(player).outcome is None and player.game.steps < ONE_MINUTE:
         player.wait(1)
     player.press(ESC)
 

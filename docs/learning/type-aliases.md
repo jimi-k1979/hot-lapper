@@ -14,7 +14,7 @@ An alias is not a new type. Any `float` is accepted where `Seconds` is expected.
 
 - `Seconds` documents the unit at every port and in the loop.
 - `Revs`, `Newtons` and `NewtonMetres` keep the units of the car model clear, but mypy won't catch one being used as another, since all three are `float`.
-- `LapTime` is an `int`: a whole number of milliseconds. Whole numbers compare exactly, so there is no rounding error when deciding which of two laps is faster.
+- `LapTime` is an `int`: a whole number of milliseconds. Whole numbers compare exactly, so two laps either tie or one is faster by at least a millisecond.
 - `Screen` names the union of screen states (`Title | CircuitSelect | LapCount | CarSelect | Racing | Results`). `Frame` has two members: every menu draws with the same parts, so they share `MenuFrame`, and the race has its own `RaceFrame`. A new member changes no signature that uses the alias.
 - `Shape` names everything the display can draw in one go (`Box | Line | Text | Polygon | Circle`). The cockpit is a tuple of them, drawn in order, so later shapes cover earlier ones.
 - `Rect`, `Pixel` and `RGB` name tuple shapes that would otherwise be repeated.

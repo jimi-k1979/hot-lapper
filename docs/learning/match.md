@@ -24,11 +24,11 @@ The kinds of pattern used so far:
 
 ## Why here
 
-The screen flow and the renderer both branch on *which kind* of screen or frame they have. `Screen` has a member per menu, and `Frame` is a union that will grow. When a new member is added, mypy reports each `match` that no longer covers it. In `transition` and `frame_for`, an unhandled case would fall off the end without returning a value, which is an error. `present` returns nothing, so it ends with `assert_never` instead. Either way, it is hard to forget a branch. The keyboard adapter uses `match` to turn key codes into commands. In the Title menu, matching the command and the highlighted item together reads like a table of what each key does on each item.
+The screen flow and the renderer both branch on *which kind* of screen or frame they have. `Screen` has a member per screen, and `Frame` is a union that will grow. When a new member is added, mypy reports each `match` that no longer covers it. In `_on` and `frame_for`, an unhandled case would fall off the end without returning a value, which is an error. `present` returns nothing, so it ends with `assert_never` instead. Either way, it is hard to forget a branch. The keyboard adapter uses `match` to turn key codes into commands. In the Title menu, matching the command and the highlighted item together reads like a table of what each key does on each item.
 
 ## In the code
 
-- [`application/screens.py`](../../src/hotlapper/application/screens.py): `transition`, `frame_for`, `_race_on` and `_pause_menu`
+- [`application/screens.py`](../../src/hotlapper/application/screens.py): `_on`, `frame_for`, `_race_on` and `_pause_menu`
 - [`adapters/pygame_display.py`](../../src/hotlapper/adapters/pygame_display.py): `present`, and `_draw_shapes` over the `Shape` union
 - [`adapters/pygame_keyboard.py`](../../src/hotlapper/adapters/pygame_keyboard.py): key codes and event types
 - [`domain/circuit.py`](../../src/hotlapper/domain/circuit.py): `_curvature` and `_corner_arrows` over the `Section` union
