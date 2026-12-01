@@ -1,10 +1,13 @@
 import math
 from collections.abc import Iterator
+from enum import Enum, auto
 from typing import Final
 
 from hotlapper.domain.canvas import CANVAS_HEIGHT, CANVAS_WIDTH
-from hotlapper.domain.frame import Box, Circle, Shape
-from hotlapper.domain.layout import CENTRE, bar_back, centred, outline
+from hotlapper.domain.font import text_width
+from hotlapper.domain.frame import Box, Circle, Shape, Text
+from hotlapper.domain.lap_time import format_lap_time, to_lap_time
+from hotlapper.domain.layout import CENTRE, bar_back, centred, highlight, outline
 from hotlapper.domain.palette import Colour
 from hotlapper.domain.race import (
     LIGHT_INTERVAL,
@@ -14,6 +17,19 @@ from hotlapper.domain.race import (
     RaceOutcome,
 )
 
+
+class PauseItem(Enum):
+    RESUME = auto()
+    RETIRE = auto()
+
+
+PAUSE_LABELS: Final = {PauseItem.RESUME: "RESUME", PauseItem.RETIRE: "RETIRE"}
+PAUSE_WIDTH: Final = 88
+PAUSE_HEIGHT: Final = 46
+PAUSE_Y: Final = 50
+
+STRIP_HEIGHT: Final = 13
+STRIP_MARGIN: Final = 3
 BORDER_THICKNESS: Final = 2
 FLASHES_PER_SECOND: Final = 2
 MESSAGE_Y: Final = 54
@@ -28,13 +44,26 @@ LIGHT_SPACING: Final = 20
 LIGHT_RADIUS: Final = 8
 
 
-def overlay_shapes(race: Race) -> Iterator[Shape]:
+def timing_strip_shapes(race: Race) -> Iterator[Shape]:
+    lap = f"LAP {race.lap}/{race.lap_count}"
+    time = format_lap_time(to_lap_time(race.clock))
+    best = f"BEST {format_lap_time(race.best_lap)}"
+    best_x = CANVAS_WIDTH - STRIP_MARGIN - text_width(best)
+    yield Box(0, 0, CANVAS_WIDTH, STRIP_HEIGHT, Colour.BLACK)
+    yield Text(STRIP_MARGIN, STRIP_MARGIN, lap, Colour.WHITE)
+    yield centred(time, STRIP_MARGIN, Colour.AMBER)
+    yield Text(best_x, STRIP_MARGIN, best, Colour.WHITE)
+
+
+def overlay_shapes(race: Race, pause: PauseItem | None) -> Iterator[Shape]:
     if race.clock < GREEN_SHOWN_FOR:
         yield from _gantry(race.until_green)
     if race.outcome is RaceOutcome.STRANDED:
         yield centred("STRANDED", MESSAGE_Y, Colour.RED, scale=2)
     elif race.stranded_timer > 0:
         yield from _off_the_road(race.stranded_timer)
+    if pause is not None:
+        yield from _pause_menu(pause)
 
 
 def _gantry(until_green: float) -> Iterator[Shape]:
@@ -62,6 +91,14 @@ def _off_the_road(timer: float) -> Iterator[Shape]:
     remaining = round(BAR_WIDTH * (1 - timer / STRANDED_AFTER))
     yield from bar_back(x, BAR_Y, BAR_WIDTH, BAR_HEIGHT)
     yield Box(x, BAR_Y, remaining, BAR_HEIGHT, Colour.RED)
+
+
+def _pause_menu(selected: PauseItem) -> Iterator[Shape]:
+    x = CENTRE - PAUSE_WIDTH // 2
+    yield Box(x, PAUSE_Y, PAUSE_WIDTH, PAUSE_HEIGHT, Colour.BLACK)
+    yield centred("PAUSED", PAUSE_Y + 6, Colour.WHITE)
+    for row, (item, label) in enumerate(PAUSE_LABELS.items()):
+        yield centred(label, PAUSE_Y + 20 + 12 * row, highlight(item is selected))
 
 
 def _border() -> Iterator[Shape]:

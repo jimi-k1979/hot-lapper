@@ -7,8 +7,17 @@ from hotlapper.domain.car import CAR_ROSTER, CarSpec, durability, pace
 from hotlapper.domain.circuit import Circuit
 from hotlapper.domain.font import ADVANCES, Font
 from hotlapper.domain.frame import Box, Line, MenuFrame, Pixel, Text
-from hotlapper.domain.layout import CENTRE, centred, outline
+from hotlapper.domain.lap_time import NO_LAP_TIME, LapTime, format_lap_time
+from hotlapper.domain.layout import (
+    CENTRE,
+    SELECTED,
+    UNSELECTED,
+    centred,
+    highlight,
+    outline,
+)
 from hotlapper.domain.palette import Colour
+from hotlapper.domain.race import RaceOutcome
 
 
 class TitleItem(Enum):
@@ -33,13 +42,14 @@ CONTROLS: Final = (
     "J L      GEAR DOWN  UP",
     "ARROWS   MENUS",
     "ENTER    CHOOSE",
-    "ESC      BACK",
+    "ESC      BACK  PAUSE",
     "F11      FULLSCREEN",
 )
-NO_LAP_RECORD: Final = "--:--.--"
-
-SELECTED: Final = Colour.AMBER
-UNSELECTED: Final = Colour.LIGHT_GREY
+OUTCOME_LABELS: Final = {
+    RaceOutcome.FINISHED: "FINISHED",
+    RaceOutcome.STRANDED: "STRANDED",
+    RaceOutcome.RETIRED: "RETIRED",
+}
 
 COLUMN_WIDTH: Final = 84
 MAP_TOP: Final = 18
@@ -74,13 +84,13 @@ def title_frame(item: TitleItem, reset: Answer | None) -> MenuFrame:
     texts = [centred("HOT LAPPER", 16, Colour.AMBER, scale=3)]
     if reset is None:
         texts.extend(
-            centred(label, 56 + 12 * row, _highlight(choice is item))
+            centred(label, 56 + 12 * row, highlight(choice is item))
             for row, (choice, label) in enumerate(TITLE_LABELS.items())
         )
     else:
         texts.append(centred("RESET ALL LAP RECORDS?", 60, Colour.WHITE))
-        texts.append(centred("YES", 76, _highlight(reset is Answer.YES), CENTRE - 24))
-        texts.append(centred("NO", 76, _highlight(reset is Answer.NO), CENTRE + 24))
+        texts.append(centred("YES", 76, highlight(reset is Answer.YES), CENTRE - 24))
+        texts.append(centred("NO", 76, highlight(reset is Answer.NO), CENTRE + 24))
     texts.append(centred("CONTROLS", 102, Colour.WHITE))
     texts.extend(
         Text(40, 116 + 10 * row, line, UNSELECTED) for row, line in enumerate(CONTROLS)
@@ -113,10 +123,10 @@ def circuit_select_frame(
             circuit.name.upper(), (COLUMN_WIDTH - 8) // ADVANCES[Font.LARGE]
         )
         texts.extend(
-            centred(line, 88 + 9 * row, _highlight(index == selected), centre)
+            centred(line, 88 + 9 * row, highlight(index == selected), centre)
             for row, line in enumerate(name_lines)
         )
-        texts.append(centred(NO_LAP_RECORD, 110, Colour.WHITE, centre))
+        texts.append(centred(NO_LAP_TIME, 110, Colour.WHITE, centre))
     if laps is not None:
         texts.append(centred(f"LAPS  < {laps} >", 150, SELECTED))
     return MenuFrame(
@@ -137,7 +147,7 @@ def car_select_frame(selected: int) -> MenuFrame:
         boxes.append(Box(6, y + 6, 76, 30, Colour.DARK_GREEN))
         boxes.extend(_picture(car, 12, y + 11))
         texts += [
-            Text(DETAILS_X, y + 5, car.name, _highlight(index == selected)),
+            Text(DETAILS_X, y + 5, car.name, highlight(index == selected)),
             Text(DETAILS_X, y + 14, car.transmission.upper(), UNSELECTED),
             Text(DETAILS_X, y + 24, "PACE", UNSELECTED),
             Text(DETAILS_X, y + 33, "DURABILITY", UNSELECTED),
@@ -148,16 +158,24 @@ def car_select_frame(selected: int) -> MenuFrame:
     return MenuFrame(background=Colour.BLACK, texts=tuple(texts), boxes=tuple(boxes))
 
 
+def results_frame(
+    outcome: RaceOutcome, lap: int, best_lap: LapTime | None
+) -> MenuFrame:
+    texts = (
+        centred("RESULTS", 4, Colour.WHITE),
+        centred(f"{OUTCOME_LABELS[outcome]} ON LAP {lap}", 24, Colour.AMBER),
+        centred(f"BEST LAP {format_lap_time(best_lap)}", 38, Colour.WHITE),
+        centred("ENTER TO CONTINUE", 180, UNSELECTED),
+    )
+    return MenuFrame(background=Colour.BLACK, texts=texts)
+
+
 def _bar(y: int, fraction: float, colour: Colour) -> list[Box]:
     return [
         Box(BAR_X - 1, y - 1, BAR_WIDTH + 2, BAR_HEIGHT + 2, Colour.MID_GREY),
         Box(BAR_X, y, BAR_WIDTH, BAR_HEIGHT, Colour.BLACK),
         Box(BAR_X, y, round(BAR_WIDTH * fraction), BAR_HEIGHT, colour),
     ]
-
-
-def _highlight(selected: bool) -> Colour:
-    return SELECTED if selected else UNSELECTED
 
 
 def _wrap(string: str, width: int) -> list[str]:

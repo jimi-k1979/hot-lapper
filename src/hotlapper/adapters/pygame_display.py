@@ -108,6 +108,7 @@ class PygameDisplay:
                 polygons=polygons,
                 sprites=sprites,
                 cockpit=cockpit,
+                timing_strip=timing_strip,
                 overlay=overlay,
             ):
                 self._draw_shapes(boxes)
@@ -115,6 +116,7 @@ class PygameDisplay:
                 for sprite in sprites:
                     self._draw_sprite(sprite)
                 self._draw_shapes(cockpit)
+                self._draw_shapes(timing_strip)
                 self._draw_shapes(overlay)
             case _:
                 assert_never(frame)

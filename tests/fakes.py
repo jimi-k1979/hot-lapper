@@ -90,10 +90,13 @@ class Player:
 
     def press(self, *commands: Command) -> None:
         for command in commands:
-            self._keyboard.press(command)
-            steps = self.game.steps
-            while self.game.steps == steps:
-                self._tick()
+            self.press_together(command)
+
+    def press_together(self, *commands: Command) -> None:
+        self._keyboard.press(*commands)
+        steps = self.game.steps
+        while self.game.steps == steps:
+            self._tick()
 
     def hold(self, controls: Controls) -> None:
         self._keyboard.held = controls

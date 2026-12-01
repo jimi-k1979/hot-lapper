@@ -41,6 +41,7 @@ So `Side("left")` turns the text in a circuit file into a member, and `"left" in
 
 - [`domain/controls.py`](../../src/hotlapper/domain/controls.py): `Command`
 - [`domain/menus.py`](../../src/hotlapper/domain/menus.py): `TitleItem` and `Answer`
+- [`domain/overlay.py`](../../src/hotlapper/domain/overlay.py): `PauseItem`
 - [`domain/pictures.py`](../../src/hotlapper/domain/pictures.py): `Picture`
 - [`domain/font.py`](../../src/hotlapper/domain/font.py): `Font`
 - [`domain/car.py`](../../src/hotlapper/domain/car.py): `Transmission`

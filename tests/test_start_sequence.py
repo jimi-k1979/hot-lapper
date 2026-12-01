@@ -156,7 +156,7 @@ def held_for(seconds: float, controls: Controls, car: CarSpec, race: Race) -> Ra
 
 @pytest.mark.parametrize("car", MANUALS, ids=lambda car: car.name)
 def test_a_held_manual_revs_up_to_max_revs_and_back_to_idle(car: CarSpec) -> None:
-    half_a_second = held_for(0.5, THROTTLE, car, start_race(CIRCUIT))
+    half_a_second = held_for(0.5, THROTTLE, car, start_race(CIRCUIT, 3))
     flat_out = held_for(3, THROTTLE, car, half_a_second)
     falling = held_for(0.5, COAST, car, flat_out)
     idling = held_for(5, COAST, car, falling)
@@ -167,7 +167,7 @@ def test_a_held_manual_revs_up_to_max_revs_and_back_to_idle(car: CarSpec) -> Non
 
 def test_held_revs_rise_and_fall_at_the_cars_free_rev_rates() -> None:
     car = replace(FAST, free_revs=FreeRevRates(rise=6000, fall=3000))
-    risen = held_for(1, THROTTLE, car, start_race(CIRCUIT))
+    risen = held_for(1, THROTTLE, car, start_race(CIRCUIT, 3))
     fallen = held_for(1, COAST, car, risen)
 
     assert risen.revs == pytest.approx(7500)
@@ -177,18 +177,18 @@ def test_held_revs_rise_and_fall_at_the_cars_free_rev_rates() -> None:
 def test_the_brake_wins_over_the_accelerator_while_held() -> None:
     both = Controls(accelerate=True, brake=True)
 
-    assert held_for(1, both, FAST, start_race(CIRCUIT)).revs == IDLE_REVS
+    assert held_for(1, both, FAST, start_race(CIRCUIT, 3)).revs == IDLE_REVS
 
 
 def test_holding_a_manual_above_the_redline_heats_it_and_idling_cools_it() -> None:
-    hot = held_for(3, THROTTLE, FAST, start_race(CIRCUIT))
+    hot = held_for(3, THROTTLE, FAST, start_race(CIRCUIT, 3))
     cooler = held_for(3, COAST, FAST, hot)
 
     assert hot.heat > cooler.heat > 0
 
 
 def test_a_held_automatic_revs_no_higher_than_its_redline_and_never_heats() -> None:
-    flat_out = held_for(10, THROTTLE, AUTOMATIC, start_race(CIRCUIT))
+    flat_out = held_for(10, THROTTLE, AUTOMATIC, start_race(CIRCUIT, 3))
 
     assert flat_out.revs == AUTOMATIC.redline
     assert flat_out.heat == 0
@@ -212,7 +212,7 @@ def test_the_rev_dial_follows_the_throttle_while_held() -> None:
 
 
 def on_green(car: CarSpec, revs: float) -> Race:
-    held = replace(start_race(CIRCUIT), until_green=STEP / 2, revs=revs)
+    held = replace(start_race(CIRCUIT, 3), until_green=STEP / 2, revs=revs)
     return drive(held, THROTTLE, CIRCUIT, car, STEP)
 
 

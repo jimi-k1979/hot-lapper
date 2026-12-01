@@ -91,6 +91,7 @@ class RaceFrame:
     sprites: tuple[Sprite, ...]
     dashboard: Dashboard
     cockpit: tuple[Shape, ...]
+    timing_strip: tuple[Shape, ...]
     overlay: tuple[Shape, ...]
 
 

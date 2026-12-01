@@ -31,7 +31,7 @@ A property can also rule out combinations that make no sense. Only an automatic 
 
 - [`domain/controls.py`](../../src/hotlapper/domain/controls.py): `Controls`
 - [`domain/frame.py`](../../src/hotlapper/domain/frame.py): the shapes, `Dashboard`, `MenuFrame` and `RaceFrame`
-- [`domain/race.py`](../../src/hotlapper/domain/race.py): `Race`, and `replace` in `drive`
+- [`domain/race.py`](../../src/hotlapper/domain/race.py): `Race`, its `lap` property worked out from the line crossings, and `replace` in `drive`
 - [`domain/road.py`](../../src/hotlapper/domain/road.py): `RoadView`, a frozen dataclass with a method, `spot`, that says where a point on the ground appears
 - [`domain/car.py`](../../src/hotlapper/domain/car.py): `CarSpec`, its `max_revs` and `transmission` properties, `ShiftPoints`, `SteeringRates` and the car roster
 - [`application/screens.py`](../../src/hotlapper/application/screens.py): the screen states and the `Choices` they carry
