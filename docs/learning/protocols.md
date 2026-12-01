@@ -15,6 +15,6 @@ The application must not import pygame, but it has to read the time, poll the ke
 
 ## In the code
 
-- [`application/ports.py`](../../src/hotlapper/application/ports.py): `Clock`, `Keyboard` and `Renderer`
-- [`adapters/clock.py`](../../src/hotlapper/adapters/clock.py), [`adapters/pygame_display.py`](../../src/hotlapper/adapters/pygame_display.py) and [`adapters/pygame_keyboard.py`](../../src/hotlapper/adapters/pygame_keyboard.py): the real implementations
+- [`application/ports.py`](../../src/hotlapper/application/ports.py): `Clock`, `Keyboard`, `Renderer` and `LapRecordStore`
+- [`adapters/clock.py`](../../src/hotlapper/adapters/clock.py), [`adapters/pygame_display.py`](../../src/hotlapper/adapters/pygame_display.py), [`adapters/pygame_keyboard.py`](../../src/hotlapper/adapters/pygame_keyboard.py) and [`adapters/lap_record_store.py`](../../src/hotlapper/adapters/lap_record_store.py): the real implementations
 - [`tests/fakes.py`](../../tests/fakes.py): the test implementations

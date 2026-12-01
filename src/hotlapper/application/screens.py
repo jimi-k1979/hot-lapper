@@ -6,7 +6,7 @@ from hotlapper.domain.car import CAR_ROSTER
 from hotlapper.domain.circuit import Circuit
 from hotlapper.domain.controls import Command, Controls
 from hotlapper.domain.frame import Frame
-from hotlapper.domain.lap_time import LapTime
+from hotlapper.domain.lap_time import LapRecords, LapTime, breaks_record
 from hotlapper.domain.menus import (
     Answer,
     TitleItem,
@@ -69,14 +69,19 @@ class Results:
     outcome: RaceOutcome
     lap: int
     best_lap: LapTime | None
+    record_broken: bool = False
 
 
 type Screen = Title | CircuitSelect | LapCount | CarSelect | Racing | Results
 
 
 def transition(
-    screen: Screen, controls: Controls, circuits: Sequence[Circuit], dt: float
-) -> Screen | None:
+    screen: Screen,
+    controls: Controls,
+    circuits: Sequence[Circuit],
+    records: LapRecords,
+    dt: float,
+) -> tuple[Screen | None, LapRecords]:
     next_screen: Screen | None = screen
     race_commands: list[Command] = []
     for command in controls.commands:
@@ -85,12 +90,32 @@ def transition(
                 break
             case Racing(pause=None):
                 race_commands.append(command)
-        next_screen = _on(next_screen, command, circuits)
+            case Title(reset=Answer.YES) if command is Command.CONFIRM:
+                records = {}
+        next_screen, records = _update_records(
+            next_screen, _on(next_screen, command, circuits), circuits, records
+        )
     match next_screen:
         case Racing(pause=None):
             race_controls = replace(controls, commands=tuple(race_commands))
-            return _race_on(next_screen, race_controls, circuits, dt)
-    return next_screen
+            raced = _race_on(next_screen, race_controls, circuits, dt)
+            return _update_records(next_screen, raced, circuits, records)
+    return next_screen, records
+
+
+def _update_records(
+    screen: Screen,
+    next_screen: Screen | None,
+    circuits: Sequence[Circuit],
+    records: LapRecords,
+) -> tuple[Screen | None, LapRecords]:
+    match screen, next_screen:
+        case Racing(), Results(choices=choices, best_lap=int() as lap) as results:
+            circuit_id = circuits[choices.circuit].circuit_id
+            if breaks_record(lap, records.get(circuit_id)):
+                broken = replace(results, record_broken=True)
+                return broken, {**records, circuit_id: lap}
+    return next_screen, records
 
 
 def _race_on(
@@ -227,18 +252,21 @@ def _moved(value: int, command: Command, lowest: int, highest: int) -> int:
     return max(lowest, min(value + step, highest))
 
 
-def frame_for(screen: Screen, circuits: Sequence[Circuit]) -> Frame:
+def frame_for(
+    screen: Screen, circuits: Sequence[Circuit], records: LapRecords
+) -> Frame:
     match screen:
         case Title(item=item, reset=reset):
             return title_frame(item, reset)
         case CircuitSelect(choices=choices):
-            return circuit_select_frame(circuits, choices.circuit)
+            return circuit_select_frame(circuits, choices.circuit, records)
         case LapCount(choices=choices, laps=laps):
-            return circuit_select_frame(circuits, choices.circuit, laps)
+            return circuit_select_frame(circuits, choices.circuit, records, laps)
         case CarSelect(choices=choices):
             return car_select_frame(choices.car)
         case Racing(choices=choices, race=race, pause=pause):
             circuit, car = circuits[choices.circuit], CAR_ROSTER[choices.car]
             return race_frame(circuit, car, race, pause)
-        case Results(outcome=outcome, lap=lap, best_lap=best_lap):
-            return results_frame(outcome, lap, best_lap)
+        case Results(choices=choices, outcome=outcome, lap=lap, best_lap=best_lap):
+            record = records.get(circuits[choices.circuit].circuit_id)
+            return results_frame(outcome, lap, best_lap, record, screen.record_broken)

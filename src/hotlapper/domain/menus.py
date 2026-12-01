@@ -7,7 +7,7 @@ from hotlapper.domain.car import CAR_ROSTER, CarSpec, durability, pace
 from hotlapper.domain.circuit import Circuit
 from hotlapper.domain.font import ADVANCES, Font
 from hotlapper.domain.frame import Box, Line, MenuFrame, Pixel, Text
-from hotlapper.domain.lap_time import NO_LAP_TIME, LapTime, format_lap_time
+from hotlapper.domain.lap_time import LapRecords, LapTime, format_lap_time
 from hotlapper.domain.layout import (
     CENTRE,
     SELECTED,
@@ -99,7 +99,10 @@ def title_frame(item: TitleItem, reset: Answer | None) -> MenuFrame:
 
 
 def circuit_select_frame(
-    circuits: Sequence[Circuit], selected: int, laps: int | None = None
+    circuits: Sequence[Circuit],
+    selected: int,
+    records: LapRecords,
+    laps: int | None = None,
 ) -> MenuFrame:
     texts = [centred("CHOOSE A CIRCUIT", 4, Colour.WHITE)]
     boxes: list[Box] = []
@@ -126,7 +129,8 @@ def circuit_select_frame(
             centred(line, 88 + 9 * row, highlight(index == selected), centre)
             for row, line in enumerate(name_lines)
         )
-        texts.append(centred(NO_LAP_TIME, 110, Colour.WHITE, centre))
+        record = format_lap_time(records.get(circuit.circuit_id))
+        texts.append(centred(record, 110, Colour.WHITE, centre))
     if laps is not None:
         texts.append(centred(f"LAPS  < {laps} >", 150, SELECTED))
     return MenuFrame(
@@ -159,12 +163,20 @@ def car_select_frame(selected: int) -> MenuFrame:
 
 
 def results_frame(
-    outcome: RaceOutcome, lap: int, best_lap: LapTime | None
+    outcome: RaceOutcome,
+    lap: int,
+    best_lap: LapTime | None,
+    record: LapTime | None,
+    record_broken: bool,
 ) -> MenuFrame:
+    record_label = "NEW LAP RECORD" if record_broken else "LAP RECORD"
     texts = (
         centred("RESULTS", 4, Colour.WHITE),
         centred(f"{OUTCOME_LABELS[outcome]} ON LAP {lap}", 24, Colour.AMBER),
         centred(f"BEST LAP {format_lap_time(best_lap)}", 38, Colour.WHITE),
+        centred(
+            f"{record_label} {format_lap_time(record)}", 52, highlight(record_broken)
+        ),
         centred("ENTER TO CONTINUE", 180, UNSELECTED),
     )
     return MenuFrame(background=Colour.BLACK, texts=texts)
