@@ -6,7 +6,7 @@ from hotlapper.application.loop import STEP
 from hotlapper.domain.car import CarSpec, Revs
 from hotlapper.domain.circuit import SEGMENT_LENGTH, Circuit
 from hotlapper.domain.controls import Command, Controls
-from hotlapper.domain.race import TYRE_RADIUS, Race, drive
+from hotlapper.domain.race import IDLE_REVS, TYRE_RADIUS, Race, drive
 
 LIMIT_MARGIN = 0.95
 HIGHEST_REVS = 0.99
@@ -64,7 +64,7 @@ def _gear_change(race: Race, car: CarSpec) -> tuple[Command, ...]:
         if _revs(car, gear, race.speed) <= HIGHEST_REVS * car.redline
     ]
     best = max(
-        held, key=lambda gear: _pull(car, gear, race.speed), default=race.gear + 1
+        held, key=lambda gear: _pull(car, gear, race.speed), default=len(car.ratios)
     )
     if best > race.gear:
         return (Command.GEAR_UP,)
@@ -78,4 +78,5 @@ def _pull(car: CarSpec, gear: int, speed: float) -> float:
 
 
 def _revs(car: CarSpec, gear: int, speed: float) -> Revs:
-    return speed * 60 / (2 * math.pi * TYRE_RADIUS) * car.gearing(gear)
+    wheel_revs = speed * 60 / (2 * math.pi * TYRE_RADIUS)
+    return max(IDLE_REVS, wheel_revs * car.gearing(gear))

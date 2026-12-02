@@ -17,7 +17,7 @@ AUTOMATIC, BALANCED, FAST = CAR_ROSTER
 FLAT = make_circuit("Flat", 10_000)
 CHANGE_UP_AT = 0.98
 LONG_ENOUGH_TO_REACH_TOP_SPEED = 120 * 60
-SILVERSTONE_BASED = load_circuit(PACKAGED_CIRCUITS / "westwood-aerodrome.toml")
+WESTWOOD_AERODROME = load_circuit(PACKAGED_CIRCUITS / "westwood-aerodrome.toml")
 
 
 def flat_out(car: CarSpec) -> Iterator[Race]:
@@ -73,16 +73,18 @@ def flying_lap(circuit: Circuit, car: CarSpec) -> LapTime:
     return finished.lap_started - flying_start.lap_started
 
 
-@pytest.mark.parametrize(
-    ("car", "fastest", "slowest"),
-    [(FAST, "1:08", "1:12"), (BALANCED, "1:15", "1:19"), (AUTOMATIC, "1:33", "1:37")],
-)
-def test_ideal_flying_lap_of_the_silverstone_based_circuit(
-    car: CarSpec, fastest: str, slowest: str
-) -> None:
-    assert lap_time(fastest) <= flying_lap(SILVERSTONE_BASED, car) <= lap_time(slowest)
-
-
 def lap_time(minutes_and_seconds: str) -> LapTime:
     minutes, seconds = minutes_and_seconds.split(":")
     return to_lap_time(int(minutes) * 60 + int(seconds))
+
+
+@pytest.mark.parametrize(
+    ("car", "quickest", "slowest"),
+    [(FAST, "1:08", "1:12"), (BALANCED, "1:15", "1:19"), (AUTOMATIC, "1:33", "1:37")],
+)
+def test_ideal_flying_lap_of_westwood_aerodrome(
+    car: CarSpec, quickest: str, slowest: str
+) -> None:
+    assert (
+        lap_time(quickest) <= flying_lap(WESTWOOD_AERODROME, car) <= lap_time(slowest)
+    )

@@ -24,18 +24,18 @@ def drive_for(steps: int, race: Race) -> list[Race]:
     return list(islice(autopilot_laps(race, TIGHT_AFTER_A_STRAIGHT, BALANCED), steps))
 
 
-def test_holds_the_centre_line_through_a_corner() -> None:
-    races = drive_for(TEN_SECONDS, Race(distance=850, speed=20))
-
-    assert all(race.lateral == pytest.approx(0, abs=0.2) for race in races)
-
-
 def cornering_limit(radius: float) -> float:
     return math.sqrt(BALANCED.steering_rates.fast * BALANCED.grip * radius)
 
 
 def in_the_hairpin(race: Race) -> bool:
     return HAIRPIN_HOLD_STARTS <= race.distance < HAIRPIN_HOLD_STARTS + HAIRPIN.hold
+
+
+def test_holds_the_centre_line_through_a_corner() -> None:
+    races = drive_for(TEN_SECONDS, Race(distance=850, speed=20))
+
+    assert all(race.lateral == pytest.approx(0, abs=0.2) for race in races)
 
 
 def test_takes_a_corner_near_but_under_its_cornering_limit() -> None:
