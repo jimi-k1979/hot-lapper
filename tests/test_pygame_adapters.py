@@ -5,6 +5,7 @@ import pygame
 from hotlapper.adapters.circuit_loader import load_circuits
 from hotlapper.adapters.pygame_display import PygameDisplay
 from hotlapper.adapters.pygame_keyboard import PygameKeyboard
+from hotlapper.adapters.pygame_sound import SilentSound, open_sound
 from hotlapper.domain.car import CAR_ROSTER
 from hotlapper.domain.controls import Command, Controls
 from hotlapper.domain.frame import Sprite
@@ -19,6 +20,7 @@ from hotlapper.domain.overlay import PauseItem
 from hotlapper.domain.pictures import Picture
 from hotlapper.domain.race import RaceOutcome, start_race
 from hotlapper.domain.race_view import race_frame
+from hotlapper.domain.sound import SoundCue, SoundEvent
 
 
 def test_the_display_opens_draws_the_menus_and_closes() -> None:
@@ -92,3 +94,12 @@ def test_the_keyboard_turns_pygame_events_into_controls() -> None:
             )
         )
         assert keyboard.poll() == Controls()
+
+
+def test_sound_falls_back_to_silence_when_the_device_will_not_open() -> None:
+    with open_sound() as sound:
+        assert isinstance(sound, SilentSound)
+        assert pygame.mixer.get_init()
+        sound.update(SoundCue(revs=0.5, events=(SoundEvent.MENU_CONFIRM,)))
+
+    assert not pygame.mixer.get_init()

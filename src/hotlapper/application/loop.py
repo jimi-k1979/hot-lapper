@@ -8,11 +8,19 @@ from hotlapper.application.ports import (
     LapRecordStore,
     Renderer,
     Seconds,
+    Sound,
 )
-from hotlapper.application.screens import Screen, Title, frame_for, transition
+from hotlapper.application.screens import (
+    Screen,
+    Title,
+    cue_for,
+    frame_for,
+    transition,
+)
 from hotlapper.domain.circuit import Circuit
 from hotlapper.domain.controls import Command
 from hotlapper.domain.lap_time import LapRecords
+from hotlapper.domain.sound import SoundEvent
 
 STEP: Final[Seconds] = 1 / 60
 MAX_STEPS_PER_TICK: Final = 5
@@ -24,12 +32,14 @@ class Game:
         clock: Clock,
         keyboard: Keyboard,
         renderer: Renderer,
+        sound: Sound,
         store: LapRecordStore,
         circuits: Sequence[Circuit],
     ) -> None:
         self._clock = clock
         self._keyboard = keyboard
         self._renderer = renderer
+        self._sound = sound
         self._store = store
         self._circuits = circuits
         self._records = _only_known(store.load(), circuits)
@@ -37,6 +47,7 @@ class Game:
         self._previous = clock.now()
         self._accumulator: Seconds = 0.0
         self._pending: tuple[Command, ...] = ()
+        self._events: tuple[SoundEvent, ...] = ()
         self.steps = 0
 
     @property
@@ -67,9 +78,10 @@ class Game:
             and self._accumulator >= STEP
             and steps_this_tick < MAX_STEPS_PER_TICK
         ):
-            self._screen, records = transition(
+            self._screen, records, events = transition(
                 self._screen, controls, self._circuits, self._records, STEP
             )
+            self._events += events
             # A reset is a new mapping even when there were no records to lose.
             if records is not self._records:
                 self._records = records
@@ -86,6 +98,8 @@ class Game:
             self._renderer.present(
                 frame_for(self._screen, self._circuits, self._records)
             )
+            self._sound.update(cue_for(self._screen, self._events))
+            self._events = ()
 
 
 def _only_known(records: LapRecords, circuits: Sequence[Circuit]) -> LapRecords:

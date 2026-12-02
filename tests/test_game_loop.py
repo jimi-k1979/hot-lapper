@@ -7,6 +7,7 @@ from tests.fakes import (
     FakeClock,
     InMemoryLapRecordStore,
     RecordingRenderer,
+    RecordingSound,
     ScriptedKeyboard,
     make_circuit,
 )
@@ -32,7 +33,14 @@ def game(
     clock: FakeClock, keyboard: ScriptedKeyboard, renderer: RecordingRenderer
 ) -> Game:
     store = InMemoryLapRecordStore()
-    return Game(clock, keyboard, renderer, store, [make_circuit("Test Park")])
+    return Game(
+        clock,
+        keyboard,
+        renderer,
+        RecordingSound(),
+        store,
+        [make_circuit("Test Park")],
+    )
 
 
 def test_the_game_starts_on_the_title_screen(

@@ -288,6 +288,12 @@ def _pit(race: Race, stop: PitStop, car: CarSpec, dt: float) -> Race:
     return replace(race, outcome=_outcome(race))
 
 
+def lights_on(until_green: float) -> int:
+    if until_green <= 0:
+        return RED_LIGHTS + 1
+    return RED_LIGHTS + 1 - math.ceil(until_green / LIGHT_INTERVAL)
+
+
 def off_the_road(race: Race, circuit: Circuit) -> bool:
     return abs(race.lateral) + CAR_WIDTH / 2 - TYRE_WIDTH > circuit.width / 2
 
