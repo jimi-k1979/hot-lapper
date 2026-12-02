@@ -1,0 +1,81 @@
+import math
+from collections.abc import Iterator
+from dataclasses import replace
+
+from hotlapper.application.loop import STEP
+from hotlapper.domain.car import CarSpec, Revs
+from hotlapper.domain.circuit import SEGMENT_LENGTH, Circuit
+from hotlapper.domain.controls import Command, Controls
+from hotlapper.domain.race import TYRE_RADIUS, Race, drive
+
+LIMIT_MARGIN = 0.95
+HIGHEST_REVS = 0.99
+STEERING_CHOICES = (
+    Controls(steer_left_fast=True),
+    Controls(steer_left_slow=True),
+    Controls(),
+    Controls(steer_right_slow=True),
+    Controls(steer_right_fast=True),
+)
+
+
+def autopilot_laps(race: Race, circuit: Circuit, car: CarSpec) -> Iterator[Race]:
+    while True:
+        race = drive(race, autopilot(race, circuit, car), circuit, car, STEP)
+        yield race
+
+
+def autopilot(race: Race, circuit: Circuit, car: CarSpec) -> Controls:
+    flat_out = race.speed < _safe_speed(race, circuit, car)
+    commands = _gear_change(race, car)
+    return min(
+        (
+            replace(
+                steering, accelerate=flat_out, brake=not flat_out, commands=commands
+            )
+            for steering in STEERING_CHOICES
+        ),
+        key=lambda controls: abs(drive(race, controls, circuit, car, STEP).lateral),
+    )
+
+
+def _safe_speed(race: Race, circuit: Circuit, car: CarSpec) -> float:
+    stopping_distance = race.speed**2 / (2 * car.braking)
+    safest = _cornering_limit(car, circuit.segment_at(race.distance).curve)
+    ahead = SEGMENT_LENGTH - race.distance % SEGMENT_LENGTH
+    while ahead < stopping_distance:
+        limit = _cornering_limit(car, circuit.segment_at(race.distance + ahead).curve)
+        safest = min(safest, math.sqrt(limit**2 + 2 * car.braking * ahead))
+        ahead += SEGMENT_LENGTH
+    return safest
+
+
+def _cornering_limit(car: CarSpec, curve: float) -> float:
+    if curve == 0:
+        return math.inf
+    return LIMIT_MARGIN * math.sqrt(car.steering_rates.fast * car.grip / abs(curve))
+
+
+def _gear_change(race: Race, car: CarSpec) -> tuple[Command, ...]:
+    nearby = range(max(race.gear - 1, 1), min(race.gear + 1, len(car.ratios)) + 1)
+    held = [
+        gear
+        for gear in nearby
+        if _revs(car, gear, race.speed) <= HIGHEST_REVS * car.redline
+    ]
+    best = max(
+        held, key=lambda gear: _pull(car, gear, race.speed), default=race.gear + 1
+    )
+    if best > race.gear:
+        return (Command.GEAR_UP,)
+    if best < race.gear:
+        return (Command.GEAR_DOWN,)
+    return ()
+
+
+def _pull(car: CarSpec, gear: int, speed: float) -> float:
+    return car.torque_at(_revs(car, gear, speed)) * car.gearing(gear)
+
+
+def _revs(car: CarSpec, gear: int, speed: float) -> Revs:
+    return speed * 60 / (2 * math.pi * TYRE_RADIUS) * car.gearing(gear)
