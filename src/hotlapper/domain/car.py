@@ -52,6 +52,10 @@ class CarSpec:
     final_drive: float
     free_revs: FreeRevRates
     launch_time: float
+    heat_wear: float
+    tyre_wear_per_km: float
+    debris_damage: float
+    fuel_burn: float
     shift_points: ShiftPoints | None = None
 
     @property
@@ -98,6 +102,10 @@ CAR_ROSTER: Final = (
         final_drive=3.1,
         free_revs=FreeRevRates(rise=5000, fall=4000),
         launch_time=1.2,
+        heat_wear=100,
+        tyre_wear_per_km=0.0058,
+        debris_damage=0.17,
+        fuel_burn=0.0024,
         shift_points=ShiftPoints(up=7000, down=3500),
     ),
     CarSpec(
@@ -118,6 +126,10 @@ CAR_ROSTER: Final = (
         final_drive=4.0,
         free_revs=FreeRevRates(rise=8000, fall=6000),
         launch_time=1.0,
+        heat_wear=232,
+        tyre_wear_per_km=0.0074,
+        debris_damage=0.25,
+        fuel_burn=0.0021,
     ),
     CarSpec(
         name="KESTREL",
@@ -137,6 +149,10 @@ CAR_ROSTER: Final = (
         final_drive=4.5,
         free_revs=FreeRevRates(rise=11000, fall=8000),
         launch_time=0.8,
+        heat_wear=570,
+        tyre_wear_per_km=0.0108,
+        debris_damage=0.34,
+        fuel_burn=0.0023,
     ),
 )
 

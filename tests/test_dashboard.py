@@ -149,3 +149,15 @@ def test_a_race_starts_with_a_full_tank_and_a_cold_undamaged_car() -> None:
     assert shown.fuel == 1
     assert shown.heat == 0
     assert (shown.engine_wear, shown.tyre_wear, shown.body_damage) == (0, 0, 0)
+
+
+def test_the_fuel_and_condition_bars_follow_the_car_as_it_is_driven() -> None:
+    player = start_racing()
+    player.hold(Controls(accelerate=True))
+    player.wait(10 * ONE_SECOND)
+    shown = dashboard(player)
+
+    assert shown.fuel < 1
+    assert shown.engine_wear > 0
+    assert shown.tyre_wear > 0
+    assert shown.body_damage == 0

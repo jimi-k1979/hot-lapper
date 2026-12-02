@@ -42,6 +42,7 @@ The cockpit is built the same way. `cockpit_shapes` uses `yield from` on one sma
 - [`domain/standing.py`](../../src/hotlapper/domain/standing.py): `standing_sprites` and `_standing`
 - [`domain/hazard_view.py`](../../src/hotlapper/domain/hazard_view.py): `hazard_polygons` and `sparkles`, both fed by `_pieces`
 - [`domain/skyline.py`](../../src/hotlapper/domain/skyline.py): `_block` and `_mound`, yielding skyline columns
+- [`domain/report.py`](../../src/hotlapper/domain/report.py): `_sentences`, which yields only the sentences that apply, gathered into a tuple by `mechanics_report`
 - [`tests/autopilot.py`](../../tests/autopilot.py): `autopilot_laps`, an endless generator (see below)
 - [`tests/test_car_targets.py`](../../tests/test_car_targets.py): `flying_lap`, calling `next` twice on one generator
 

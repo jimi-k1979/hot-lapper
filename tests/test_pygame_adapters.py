@@ -33,7 +33,7 @@ def test_the_display_opens_draws_the_menus_and_closes() -> None:
             race = start_race(circuit, 3)
             display.present(race_frame(circuit, car, race))
             display.present(race_frame(circuit, car, race, PauseItem.RESUME))
-        display.present(results_frame(RaceOutcome.RETIRED, 2, 77_408, 77_408, True))
+        display.present(results_frame(RaceOutcome.RETIRED, 2, 77_408, 77_408, True, ()))
         assert pygame.display.get_init()
 
     assert not pygame.display.get_init()

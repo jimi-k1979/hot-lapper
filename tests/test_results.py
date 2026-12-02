@@ -1,6 +1,7 @@
 import pytest
 
 from hotlapper.application.screens import Choices, CircuitSelect, Racing, Results
+from hotlapper.domain.circuit import Hazard, HazardKind
 from hotlapper.domain.controls import Command, Controls
 from hotlapper.domain.font import FONTS, Font
 from hotlapper.domain.frame import MenuFrame
@@ -149,6 +150,9 @@ def test_closing_the_window_quits_from_the_results() -> None:
     ("outcome", "label"),
     [
         (RaceOutcome.FINISHED, "FINISHED"),
+        (RaceOutcome.OUT_OF_FUEL, "OUT OF FUEL"),
+        (RaceOutcome.BROKEN_DOWN, "BROKEN DOWN"),
+        (RaceOutcome.WRECKED, "WRECKED"),
         (RaceOutcome.STRANDED, "STRANDED"),
         (RaceOutcome.RETIRED, "RETIRED"),
     ],
@@ -159,9 +163,36 @@ def test_closing_the_window_quits_from_the_results() -> None:
 def test_the_results_show_the_outcome_its_lap_and_the_best_lap(
     outcome: RaceOutcome, label: str, best_lap: int | None, shown: str
 ) -> None:
-    frame = results_frame(outcome, 7, best_lap, record=None, record_broken=False)
+    frame = results_frame(
+        outcome, 7, best_lap, record=None, record_broken=False, report=()
+    )
     texts = [text.string for text in frame.texts]
 
     assert f"{label} ON LAP 7" in texts
     assert shown in texts
     assert set("".join(texts)) <= FONTS[Font.LARGE].keys()
+
+
+def test_the_results_show_the_mechanics_report_under_a_heading() -> None:
+    report = ("THE ENGINE IS SWEET AS A NUT.", "THE TYRES ARE BALD.")
+    frame = results_frame(
+        RaceOutcome.FINISHED, 3, None, record=None, record_broken=False, report=report
+    )
+    texts = [text.string for text in frame.texts]
+    heading = texts.index("MECHANIC'S REPORT")
+
+    assert texts[heading + 1 : heading + 3] == list(report)
+    assert set("".join(texts)) <= FONTS[Font.LARGE].keys()
+
+
+def test_a_wrecked_car_ends_the_race_with_the_mechanics_report() -> None:
+    debris = Hazard(kind=HazardKind.DEBRIS, at=200, across=0, length=5, width=4)
+    player = Player([make_circuit("Debris Park", 400, hazards=[debris])])
+    player.press(ENTER, ENTER, *[Command.RIGHT] * 3, ENTER, ENTER)
+    player.hold(THROTTLE)
+    wait_for_results(player)
+
+    shown = strings(player)
+    assert "WRECKED ON LAP 6" in shown
+    assert "ONE HIT TOO MANY FOR THE CHASSIS." in shown
+    assert "THE BODYWORK IS HANGING OFF." in shown

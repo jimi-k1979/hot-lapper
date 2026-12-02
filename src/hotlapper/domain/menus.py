@@ -47,9 +47,15 @@ CONTROLS: Final = (
 )
 OUTCOME_LABELS: Final = {
     RaceOutcome.FINISHED: "FINISHED",
+    RaceOutcome.OUT_OF_FUEL: "OUT OF FUEL",
+    RaceOutcome.BROKEN_DOWN: "BROKEN DOWN",
+    RaceOutcome.WRECKED: "WRECKED",
     RaceOutcome.STRANDED: "STRANDED",
     RaceOutcome.RETIRED: "RETIRED",
 }
+
+REPORT_TOP: Final = 74
+REPORT_SPACING: Final = 11
 
 COLUMN_WIDTH: Final = 84
 MAP_TOP: Final = 18
@@ -168,6 +174,7 @@ def results_frame(
     best_lap: LapTime | None,
     record: LapTime | None,
     record_broken: bool,
+    report: Sequence[str],
 ) -> MenuFrame:
     record_label = "NEW LAP RECORD" if record_broken else "LAP RECORD"
     texts = (
@@ -176,6 +183,11 @@ def results_frame(
         centred(f"BEST LAP {format_lap_time(best_lap)}", 38, Colour.WHITE),
         centred(
             f"{record_label} {format_lap_time(record)}", 52, highlight(record_broken)
+        ),
+        centred("MECHANIC'S REPORT", REPORT_TOP, Colour.AMBER),
+        *(
+            centred(sentence, REPORT_TOP + REPORT_SPACING * row, Colour.WHITE)
+            for row, sentence in enumerate(report, 1)
         ),
         centred("ENTER TO CONTINUE", 180, UNSELECTED),
     )

@@ -45,15 +45,23 @@ PUNCTURE_SLOWDOWN: Final = 10.0
 WOBBLE: Final[Metres] = 0.7
 WOBBLES_PER_SECOND: Final = 3.0
 DEBRIS_TYRE_WEAR: Final = 0.1
-DEBRIS_BODY_DAMAGE: Final = 0.25
 OIL_GRIP: Final = 0.4
 WATER_GRIP: Final = 0.85
 WATER_DRAG: Final[Newtons] = 1500.0
+CORNERING_WEAR: Final = 1.0
+WORN_OUT_GRIP: Final = 0.7
+BODY_DRAG: Final = 0.5
+HOLED_TANK_BURN: Final = 2
+HOLED_TANK_LEAK: Final = 1 / 300
+ENGINE_WEAR: Final = 1 / 7200
 WHOLE_WIDTH_HITS: Final = frozenset({HazardKind.DEBRIS, HazardKind.ROCKS})
 
 
 class RaceOutcome(Enum):
     FINISHED = auto()
+    BROKEN_DOWN = auto()
+    WRECKED = auto()
+    OUT_OF_FUEL = auto()
     STRANDED = auto()
     RETIRED = auto()
 
@@ -117,10 +125,11 @@ def drive(
     launching = race.launch_left > 0
     pulling_revs = race.revs if launching else _revs(car, gear, race.speed)
     cut = race.punctured and race.speed > PUNCTURED_TOP_SPEED
-    pedals = replace(controls, accelerate=False) if cut else controls
+    pedals = replace(controls, accelerate=False) if cut or race.fuel == 0 else controls
     force = _driving_force(
         car, gear, pulling_revs, race.speed, segment.gradient, pedals
     )
+    force -= car.drag * BODY_DRAG * race.body_damage * race.speed**2
     if off_the_road(race, circuit):
         force -= min(GRASS_DRAG * race.speed**2, MOST_GRASS_DRAG)
     if any(hazard.kind is HazardKind.WATER for hazard in under):
@@ -133,7 +142,7 @@ def drive(
     distance = race.distance + travelled
     limit = circuit.width / 2 + OUTER_LIMIT
     steering = _steering(controls)
-    grip = _grip(car, under)
+    grip = _grip(car, race.tyre_wear, under)
     sideways = _steering_speed(steering, car, speed) - _push(segment, grip, speed)
     punctured_for = race.punctured_for
     wobble = 0.0
@@ -153,10 +162,16 @@ def drive(
         gear=gear,
         revs=revs,
         heat=_heat(race.heat, revs, car, dt),
+        fuel=_fuel(race, pedals, revs, car, dt),
+        engine_wear=_engine_wear(race, car, dt),
+        tyre_wear=_tyre_wear(race, car, segment, travelled),
         punctured_for=punctured_for,
     )
-    moved = _check_stranded(moved, circuit, dt)
-    moved = _hit_hazards(moved, circuit)
+    moved = _hit_hazards(moved, circuit, car)
+    if moved.tyre_wear >= 1 and not moved.punctured:
+        moved = replace(moved, punctured_for=0)
+    moved = replace(moved, stranded_timer=_stranded_timer(moved, circuit, dt))
+    moved = replace(moved, outcome=_outcome(moved))
     if distance < circuit.length:
         return moved
     until_crossing = (circuit.length - race.distance) / travelled * dt
@@ -177,7 +192,7 @@ def _cross_line(race: Race, at: LapTime) -> Race:
     )
 
 
-def _hit_hazards(race: Race, circuit: Circuit) -> Race:
+def _hit_hazards(race: Race, circuit: Circuit, car: CarSpec) -> Race:
     touching = _touching(race, circuit)
     for hazard in touching - race.touching:
         match hazard.kind:
@@ -187,7 +202,7 @@ def _hit_hazards(race: Race, circuit: Circuit) -> Race:
                 race = replace(
                     race,
                     tyre_wear=min(race.tyre_wear + DEBRIS_TYRE_WEAR, 1.0),
-                    body_damage=min(race.body_damage + DEBRIS_BODY_DAMAGE, 1.0),
+                    body_damage=min(race.body_damage + car.debris_damage, 1.0),
                 )
             case HazardKind.ROCKS:
                 race = replace(race, holed_tank=True)
@@ -232,16 +247,26 @@ def off_the_road(race: Race, circuit: Circuit) -> bool:
 
 
 def at_the_limit(race: Race, circuit: Circuit, car: CarSpec) -> bool:
-    grip = _grip(car, _touching(race, circuit))
+    grip = _grip(car, race.tyre_wear, _touching(race, circuit))
     push = abs(_push(circuit.segment_at(race.distance), grip, race.speed))
     most_held = _steering_speed(FASTEST_STEERING, car, race.speed)
     return push > AT_THE_LIMIT_FROM * most_held
 
 
-def _check_stranded(race: Race, circuit: Circuit, dt: float) -> Race:
-    timer = race.stranded_timer + dt if off_the_road(race, circuit) else 0
-    outcome = RaceOutcome.STRANDED if timer > STRANDED_AFTER else None
-    return replace(race, stranded_timer=timer, outcome=outcome)
+def _stranded_timer(race: Race, circuit: Circuit, dt: float) -> float:
+    return race.stranded_timer + dt if off_the_road(race, circuit) else 0
+
+
+def _outcome(race: Race) -> RaceOutcome | None:
+    if race.engine_wear >= 1:
+        return RaceOutcome.BROKEN_DOWN
+    if race.body_damage >= 1:
+        return RaceOutcome.WRECKED
+    if race.stranded_timer > STRANDED_AFTER:
+        return RaceOutcome.STRANDED
+    if race.fuel == 0 and race.speed == 0:
+        return RaceOutcome.OUT_OF_FUEL
+    return None
 
 
 def _gear(race: Race, controls: Controls, car: CarSpec) -> int:
@@ -303,6 +328,28 @@ def _heat(heat: float, revs: Revs, car: CarSpec, dt: float) -> float:
     return max(0.0, min(heat + change * dt, 1.0))
 
 
+def _fuel(race: Race, pedals: Controls, revs: Revs, car: CarSpec, dt: float) -> float:
+    burn = car.fuel_burn * revs / car.max_revs if _throttle_on(pedals) else 0
+    if race.holed_tank:
+        burn = burn * HOLED_TANK_BURN + HOLED_TANK_LEAK
+    return max(0.0, race.fuel - burn * dt)
+
+
+def _engine_wear(race: Race, car: CarSpec, dt: float) -> float:
+    wear = ENGINE_WEAR * (1 + car.heat_wear * race.heat) * dt
+    return min(race.engine_wear + wear, 1.0)
+
+
+def _tyre_wear(race: Race, car: CarSpec, segment: Segment, travelled: Metres) -> float:
+    cornering = abs(segment.curve) * race.speed**2 / GRAVITY
+    wear = car.tyre_wear_per_km * travelled / 1000 * (1 + CORNERING_WEAR * cornering)
+    return min(race.tyre_wear + wear, 1.0)
+
+
+def worn_grip(car: CarSpec, tyre_wear: float) -> float:
+    return car.grip * (1 - (1 - WORN_OUT_GRIP) * tyre_wear)
+
+
 def _steering(controls: Controls) -> int:
     left = max(FASTEST_STEERING * controls.steer_left_fast, controls.steer_left_slow)
     right = max(FASTEST_STEERING * controls.steer_right_fast, controls.steer_right_slow)
@@ -324,10 +371,11 @@ def _wobble(punctured_for: float) -> Metres:
     return WOBBLE * math.sin(2 * math.pi * WOBBLES_PER_SECOND * punctured_for)
 
 
-def _grip(car: CarSpec, under: frozenset[Hazard]) -> float:
+def _grip(car: CarSpec, tyre_wear: float, under: frozenset[Hazard]) -> float:
+    grip = worn_grip(car, tyre_wear)
     kinds = {hazard.kind for hazard in under}
     if HazardKind.OIL in kinds:
-        return car.grip * OIL_GRIP
+        return grip * OIL_GRIP
     if HazardKind.WATER in kinds:
-        return car.grip * WATER_GRIP
-    return car.grip
+        return grip * WATER_GRIP
+    return grip
