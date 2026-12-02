@@ -79,12 +79,12 @@ def wobbling_square(
     return samples, phase, wobble
 
 
-def low_pass(noise: Samples, poles: Poles) -> tuple[Samples, Poles]:
+def low_pass(noise: Samples, poles: Poles, smoothing: float) -> tuple[Samples, Poles]:
     first, second = poles
     samples = []
     for sample in noise:
-        first += RUMBLE_SMOOTHING * (sample - first)
-        second += RUMBLE_SMOOTHING * (first - second)
+        first += smoothing * (sample - first)
+        second += smoothing * (first - second)
         samples.append(second)
     return samples, (first, second)
 
@@ -138,16 +138,12 @@ class Synth:
     def render(self, count: int) -> Samples:
         self._take_cues()
         mix = self._engine(count)
-        for i, sample in enumerate(self._squeal(count)):
-            mix[i] += sample
-        for i, sample in enumerate(self._rumble(count)):
-            mix[i] += sample
+        _mix_in(mix, self._squeal(count))
+        _mix_in(mix, self._rumble(count))
         for beep in self._beeps:
-            for i, sample in enumerate(self._beep(beep, count)):
-                mix[i] += sample
+            _mix_in(mix, self._beep(beep, count))
         for burst in self._bursts:
-            for i, sample in enumerate(self._burst(burst, count)):
-                mix[i] += sample
+            _mix_in(mix, self._burst(burst, count))
         self._beeps = [beep for beep in self._beeps if beep.samples_left > 0]
         self._bursts = [burst for burst in self._bursts if burst.samples_left > 0]
         return [max(-1.0, min(sample, 1.0)) for sample in mix]
@@ -165,7 +161,7 @@ class Synth:
                 if event is SoundEvent.OUT_OF_FUEL and self._engine_hz is not None:
                     samples = _samples(OUT_OF_FUEL_SECONDS)
                     self._slide = _Slide(self._engine_hz, samples)
-                waiting = self._thuds_left() if event is SoundEvent.BLOW_UP else 0
+                waiting = self._bursts_left() if event is SoundEvent.BLOW_UP else 0
                 for noise in NOISES.get(event, ()):
                     samples = _samples(noise.seconds)
                     self._bursts.append(_Burst(noise, samples, waiting))
@@ -200,7 +196,8 @@ class Synth:
             self._slide = None
         fading = [(left - i) / total for i in range(length)]
         return [
-            ENGINE_LEVEL * f * sample for f, sample in zip(fading, samples, strict=True)
+            ENGINE_LEVEL * fade * sample
+            for fade, sample in zip(fading, samples, strict=True)
         ]
 
     def _beep(self, beep: _Beep, count: int) -> Samples:
@@ -214,9 +211,10 @@ class Synth:
         burst.waiting -= waiting
         length = min(count - waiting, burst.samples_left)
         samples = self._noise(length)
-        if burst.noise.rumble:
-            samples, burst.poles = low_pass(samples, burst.poles)
         total = _samples(burst.noise.seconds)
+        if burst.noise.rumble:
+            falling = RUMBLE_SMOOTHING * burst.samples_left / total
+            samples, burst.poles = low_pass(samples, burst.poles, falling)
         samples = dying_away(samples, burst.samples_left, total)
         burst.samples_left -= length
         return [0.0] * waiting + [burst.noise.level * sample for sample in samples]
@@ -232,16 +230,23 @@ class Synth:
     def _rumble(self, count: int) -> Samples:
         if not self._rumbling:
             return []
-        samples, self._rumble_poles = low_pass(self._noise(count), self._rumble_poles)
+        samples, self._rumble_poles = low_pass(
+            self._noise(count), self._rumble_poles, RUMBLE_SMOOTHING
+        )
         return [RUMBLE_LEVEL * sample for sample in samples]
 
-    def _thuds_left(self) -> int:
+    def _bursts_left(self) -> int:
         return max(
             (burst.waiting + burst.samples_left for burst in self._bursts), default=0
         )
 
     def _noise(self, count: int) -> Samples:
         return [self._random.uniform(-1, 1) for _ in range(count)]
+
+
+def _mix_in(mix: Samples, samples: Samples) -> None:
+    for i, sample in enumerate(samples):
+        mix[i] += sample
 
 
 def _samples(seconds: float) -> int:

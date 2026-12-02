@@ -123,6 +123,17 @@ def test_a_blow_up_is_a_loud_burst_falling_to_a_rumble_over_a_second_and_a_half(
     assert rising_edges(end) < rising_edges(start) / 10
 
 
+def test_the_blow_ups_rumble_falls_in_pitch_as_it_dies_away() -> None:
+    samples = sounding(play_cue(SoundCue(revs=None, events=(SoundEvent.BLOW_UP,)), 2))
+    tenth = len(samples) // 10
+    after_the_burst, near_the_end = (
+        samples[3 * tenth : 5 * tenth],
+        samples[-2 * tenth :],
+    )
+
+    assert rising_edges(near_the_end) < rising_edges(after_the_burst) / 2
+
+
 def test_a_wreck_holds_the_blow_up_until_the_thud_has_played() -> None:
     wreck = SoundCue(revs=None, events=(SoundEvent.HAZARD_HIT, SoundEvent.BLOW_UP))
     samples = play_cue(wreck, 2)

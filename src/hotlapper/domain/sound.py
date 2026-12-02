@@ -43,13 +43,13 @@ def race_cue(
         return SoundCue(revs=None, events=events)
     moving = race.speed > 0
     off = off_the_road(race, circuit)
-    sliding = at_the_limit(race, circuit, car) or any(
+    squealing = at_the_limit(race, circuit, car) or any(
         hazard.kind in SLIPPERY for hazard in race.touching
     )
     return SoundCue(
         revs=_engine_revs(race, car),
         grass_rumble=moving and off,
-        tyre_squeal=moving and not off and sliding,
+        tyre_squeal=moving and not off and squealing,
         events=events,
     )
 
