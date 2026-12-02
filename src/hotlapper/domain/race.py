@@ -42,8 +42,8 @@ LIGHT_INTERVAL: Final = 1.0
 MPH_PER_METRE_PER_SECOND: Final = 3600 / 1609.344
 PUNCTURED_TOP_SPEED: Final = 30 / MPH_PER_METRE_PER_SECOND
 PUNCTURE_SLOWDOWN: Final = 10.0
-SWING: Final[Metres] = 0.7
-SWINGS_PER_SECOND: Final = 3.0
+WOBBLE: Final[Metres] = 0.7
+WOBBLES_PER_SECOND: Final = 3.0
 DEBRIS_TYRE_WEAR: Final = 0.1
 DEBRIS_BODY_DAMAGE: Final = 0.25
 OIL_GRIP: Final = 0.4
@@ -136,11 +136,11 @@ def drive(
     grip = _grip(car, under)
     sideways = _steering_speed(steering, car, speed) - _push(segment, grip, speed)
     punctured_for = race.punctured_for
-    swing = 0.0
+    wobble = 0.0
     if punctured_for is not None and speed > 0:
-        swing = _swing(punctured_for + dt) - _swing(punctured_for)
+        wobble = _wobble(punctured_for + dt) - _wobble(punctured_for)
         punctured_for += dt
-    lateral = race.lateral + sideways * dt + swing
+    lateral = race.lateral + sideways * dt + wobble
     moved = replace(
         race,
         launch_left=max(0.0, race.launch_left - dt),
@@ -320,8 +320,8 @@ def _push(segment: Segment, grip: float, speed: float) -> float:
     return segment.curve * speed**2 / grip
 
 
-def _swing(punctured_for: float) -> Metres:
-    return SWING * math.sin(2 * math.pi * SWINGS_PER_SECOND * punctured_for)
+def _wobble(punctured_for: float) -> Metres:
+    return WOBBLE * math.sin(2 * math.pi * WOBBLES_PER_SECOND * punctured_for)
 
 
 def _grip(car: CarSpec, under: frozenset[Hazard]) -> float:

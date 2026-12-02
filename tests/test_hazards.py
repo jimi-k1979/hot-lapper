@@ -13,7 +13,14 @@ from hotlapper.domain.circuit import (
     Side,
 )
 from hotlapper.domain.controls import Controls
-from hotlapper.domain.race import MPH_PER_METRE_PER_SECOND, Race, drive
+from hotlapper.domain.race import (
+    CAR_WIDTH,
+    MPH_PER_METRE_PER_SECOND,
+    TYRE_WIDTH,
+    WOBBLE,
+    Race,
+    drive,
+)
 from tests.fakes import make_circuit
 
 CAR = CAR_ROSTER[1]
@@ -26,8 +33,7 @@ LONG_STRAIGHT = make_circuit("Long", 10_000)
 PUNCTURED = Race(distance=0, punctured_for=0)
 HAZARD_AT = 100
 HAZARD_LENGTH = 10
-# A 2 m car on 0.4 m tyres: each tyre track runs from 0.6 m to 1.0 m off centre.
-LEFT_TRACK = -0.8
+LEFT_TRACK = -(CAR_WIDTH - TYRE_WIDTH) / 2
 
 
 IN_THE_CORNER = 500
@@ -61,9 +67,14 @@ def drift(
     return abs(drive(race, COAST, circuit, CAR, STEP).lateral)
 
 
-def speed_after_a_step(kind: HazardKind | None) -> float:
-    circuit = make_circuit("Flat") if kind is None else with_hazard(kind)
-    race = Race(distance=HAZARD_AT + 1, speed=40)
+def speed_after_a_step(
+    kind: HazardKind | None,
+    across: float = 0,
+    width: float = 10,
+    distance: float = HAZARD_AT + 1,
+) -> float:
+    circuit = make_circuit("Flat") if kind is None else with_hazard(kind, across, width)
+    race = Race(distance=distance, speed=40)
     return drive(race, COAST, circuit, CAR, STEP).speed
 
 
@@ -157,6 +168,20 @@ def test_water_slows_the_car_and_oil_does_not() -> None:
     assert speed_after_a_step(HazardKind.OIL) == dry
 
 
+def test_water_between_the_tyres_does_not_slow_the_car() -> None:
+    straddled = speed_after_a_step(HazardKind.WATER, across=0, width=1.1)
+
+    assert straddled == speed_after_a_step(None)
+
+
+def test_water_stops_slowing_the_car_once_it_is_past() -> None:
+    past = HAZARD_AT + HAZARD_LENGTH + 1
+
+    assert speed_after_a_step(HazardKind.WATER, distance=past) == speed_after_a_step(
+        None, distance=past
+    )
+
+
 def test_grip_comes_back_once_the_car_is_past_the_oil() -> None:
     past = IN_THE_CORNER + HAZARD_LENGTH + 1
 
@@ -171,16 +196,18 @@ def drive_for(race: Race, steps: int, controls: Controls = COAST) -> list[Race]:
     return races
 
 
-def test_a_punctured_car_swings_from_side_to_side() -> None:
+def test_a_punctured_car_wobbles_from_side_to_side() -> None:
     laterals = [race.lateral for race in drive_for(replace(PUNCTURED, speed=10), 60)]
-    swings_across = sum((before < 0) != (now < 0) for before, now in pairwise(laterals))
+    wobbles_across = sum(
+        (before < 0) != (now < 0) for before, now in pairwise(laterals)
+    )
 
-    assert max(laterals) == pytest.approx(0.7, abs=0.05)
-    assert min(laterals) == pytest.approx(-0.7, abs=0.05)
-    assert swings_across == pytest.approx(6, abs=1)
+    assert max(laterals) == pytest.approx(WOBBLE, abs=0.05)
+    assert min(laterals) == pytest.approx(-WOBBLE, abs=0.05)
+    assert wobbles_across == pytest.approx(6, abs=1)
 
 
-def test_a_punctured_car_at_rest_does_not_swing() -> None:
+def test_a_punctured_car_at_rest_does_not_wobble() -> None:
     [race] = drive_for(PUNCTURED, 1)
 
     assert race.lateral == 0
