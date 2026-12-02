@@ -9,6 +9,7 @@ from hotlapper.domain.frame import Box, Circle, Shape, Text
 from hotlapper.domain.lap_time import format_lap_time, to_lap_time
 from hotlapper.domain.layout import CENTRE, bar_back, centred, highlight, outline
 from hotlapper.domain.palette import Colour
+from hotlapper.domain.pit_stop import Job, PitStop
 from hotlapper.domain.race import (
     LIGHT_INTERVAL,
     RED_LIGHTS,
@@ -27,6 +28,17 @@ PAUSE_LABELS: Final = {PauseItem.RESUME: "RESUME", PauseItem.RETIRE: "RETIRE"}
 PAUSE_WIDTH: Final = 88
 PAUSE_HEIGHT: Final = 46
 PAUSE_Y: Final = 50
+PIT_WIDTH: Final = 112
+PIT_HEIGHT: Final = 56
+PIT_Y: Final = 40
+PIT_ROWS: Final = {
+    "FUEL": (Job.PATCH, Job.REFUEL),
+    "TYRES": (Job.TYRES,),
+    "BODY": (Job.BODY,),
+}
+PIT_LABEL_X: Final = 8
+PIT_BAR_X: Final = 48
+PIT_BAR_WIDTH: Final = 56
 
 STRIP_HEIGHT: Final = 13
 STRIP_MARGIN: Final = 3
@@ -66,6 +78,8 @@ def overlay_shapes(race: Race, pause: PauseItem | None) -> Iterator[Shape]:
         yield centred("STRANDED", MESSAGE_Y, Colour.RED, scale=2)
     elif race.stranded_timer > 0:
         yield from _off_the_road(race.stranded_timer)
+    if race.pit_stop is not None and race.pitting:
+        yield from _pit_stop_box(race.pit_stop)
     if pause is not None:
         yield from _pause_menu(pause)
 
@@ -109,6 +123,18 @@ def _off_the_road(timer: float) -> Iterator[Shape]:
     remaining = round(BAR_WIDTH * (1 - timer / STRANDED_AFTER))
     yield from bar_back(x, BAR_Y, BAR_WIDTH, BAR_HEIGHT)
     yield Box(x, BAR_Y, remaining, BAR_HEIGHT, Colour.RED)
+
+
+def _pit_stop_box(stop: PitStop) -> Iterator[Shape]:
+    x = CENTRE - PIT_WIDTH // 2
+    yield Box(x, PIT_Y, PIT_WIDTH, PIT_HEIGHT, Colour.BLACK)
+    yield centred("PIT STOP", PIT_Y + 6, Colour.WHITE)
+    for row, (label, jobs) in enumerate(PIT_ROWS.items()):
+        y = PIT_Y + 20 + 11 * row
+        yield Text(x + PIT_LABEL_X, y, label, Colour.WHITE)
+        done = round(PIT_BAR_WIDTH * stop.progress(*jobs))
+        yield from bar_back(x + PIT_BAR_X, y + 1, PIT_BAR_WIDTH, BAR_HEIGHT)
+        yield Box(x + PIT_BAR_X, y + 1, done, BAR_HEIGHT, Colour.LIGHT_GREEN)
 
 
 def _pause_menu(selected: PauseItem) -> Iterator[Shape]:
