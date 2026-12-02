@@ -19,9 +19,8 @@ from hotlapper.domain.frame import (
 )
 from hotlapper.domain.layout import CENTRE, bar_back
 from hotlapper.domain.palette import Colour
-from hotlapper.domain.race import Race
+from hotlapper.domain.race import MPH_PER_METRE_PER_SECOND, Race
 
-MPH_PER_METRE_PER_SECOND: Final = 3600 / 1609.344
 FULL_SCALE_MPH: Final = 200
 DEGREES_PER_STEERING_STEP: Final = 35
 

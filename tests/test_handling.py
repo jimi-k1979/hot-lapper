@@ -5,9 +5,9 @@ import pytest
 from hotlapper.application.loop import STEP
 from hotlapper.domain.car import CAR_ROSTER, CarSpec, SteeringRates
 from hotlapper.domain.circuit import Circuit, Corner, Side
-from hotlapper.domain.cockpit import MPH_PER_METRE_PER_SECOND
 from hotlapper.domain.controls import Controls
 from hotlapper.domain.race import (
+    MPH_PER_METRE_PER_SECOND,
     Race,
     RaceOutcome,
     at_the_limit,

@@ -18,3 +18,4 @@ Short explainers for the Python features Hot Lapper uses. Each one is written in
 - [Generators](generators.md): the font yielding pixel rectangles, and the road's segments and paintwork
 - [`itertools`](itertools.md): visible segments wrapping round the loop, and skyline runs
 - [Logging](logging.md): warning about a bad lap-records file without stopping the game
+- [`frozenset` and hashable dataclasses](frozenset.md): remembering which hazards the car is touching, and hitting each once per pass

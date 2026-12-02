@@ -13,6 +13,8 @@ from hotlapper.domain.circuit import (
     GRID_BOX_LENGTH,
     OUTER_LIMIT,
     Circuit,
+    Hazard,
+    HazardKind,
     Metres,
     Segment,
 )
@@ -37,6 +39,17 @@ FASTEST_STEERING: Final = 2
 AT_THE_LIMIT_FROM: Final = 0.85
 RED_LIGHTS: Final = 3
 LIGHT_INTERVAL: Final = 1.0
+MPH_PER_METRE_PER_SECOND: Final = 3600 / 1609.344
+PUNCTURED_TOP_SPEED: Final = 30 / MPH_PER_METRE_PER_SECOND
+PUNCTURE_SLOWDOWN: Final = 10.0
+SWING: Final[Metres] = 0.7
+SWINGS_PER_SECOND: Final = 3.0
+DEBRIS_TYRE_WEAR: Final = 0.1
+DEBRIS_BODY_DAMAGE: Final = 0.25
+OIL_GRIP: Final = 0.4
+WATER_GRIP: Final = 0.85
+WATER_DRAG: Final[Newtons] = 1500.0
+WHOLE_WIDTH_HITS: Final = frozenset({HazardKind.DEBRIS, HazardKind.ROCKS})
 
 
 class RaceOutcome(Enum):
@@ -68,10 +81,17 @@ class Race:
     best_lap: LapTime | None = None
     stranded_timer: float = 0
     outcome: RaceOutcome | None = None
+    punctured_for: float | None = None
+    holed_tank: bool = False
+    touching: frozenset[Hazard] = frozenset()
 
     @property
     def lap(self) -> int:
         return max(1, min(self.crossings, self.lap_count))
+
+    @property
+    def punctured(self) -> bool:
+        return self.punctured_for is not None
 
 
 def start_race(circuit: Circuit, lap_count: int) -> Race:
@@ -93,14 +113,19 @@ def drive(
         return _hold(race, controls, car, dt)
     gear = _gear(race, controls, car)
     segment = circuit.segment_at(race.distance)
+    under = _touching(race, circuit)
     launching = race.launch_left > 0
     pulling_revs = race.revs if launching else _revs(car, gear, race.speed)
+    cut = race.punctured and race.speed > PUNCTURED_TOP_SPEED
+    pedals = replace(controls, accelerate=False) if cut else controls
     force = _driving_force(
-        car, gear, pulling_revs, race.speed, segment.gradient, controls
+        car, gear, pulling_revs, race.speed, segment.gradient, pedals
     )
     if off_the_road(race, circuit):
         force -= min(GRASS_DRAG * race.speed**2, MOST_GRASS_DRAG)
-    braking = car.braking if controls.brake else 0
+    if any(hazard.kind is HazardKind.WATER for hazard in under):
+        force -= WATER_DRAG
+    braking = (car.braking if controls.brake else 0) + (PUNCTURE_SLOWDOWN if cut else 0)
     speed = max(0.0, race.speed + (force / CAR_MASS - braking) * dt)
     road_revs = _revs(car, gear, speed)
     revs = _launch_revs(race, road_revs, dt) if launching else road_revs
@@ -108,8 +133,14 @@ def drive(
     distance = race.distance + travelled
     limit = circuit.width / 2 + OUTER_LIMIT
     steering = _steering(controls)
-    sideways = _steering_speed(steering, car, speed) - _push(segment, car, speed)
-    lateral = race.lateral + sideways * dt
+    grip = _grip(car, under)
+    sideways = _steering_speed(steering, car, speed) - _push(segment, grip, speed)
+    punctured_for = race.punctured_for
+    swing = 0.0
+    if punctured_for is not None and speed > 0:
+        swing = _swing(punctured_for + dt) - _swing(punctured_for)
+        punctured_for += dt
+    lateral = race.lateral + sideways * dt + swing
     moved = replace(
         race,
         launch_left=max(0.0, race.launch_left - dt),
@@ -122,8 +153,10 @@ def drive(
         gear=gear,
         revs=revs,
         heat=_heat(race.heat, revs, car, dt),
+        punctured_for=punctured_for,
     )
     moved = _check_stranded(moved, circuit, dt)
+    moved = _hit_hazards(moved, circuit)
     if distance < circuit.length:
         return moved
     until_crossing = (circuit.length - race.distance) / travelled * dt
@@ -142,6 +175,42 @@ def _cross_line(race: Race, at: LapTime) -> Race:
         best_lap=lap_time if race.best_lap is None else min(lap_time, race.best_lap),
         outcome=RaceOutcome.FINISHED if crossings > race.lap_count else race.outcome,
     )
+
+
+def _hit_hazards(race: Race, circuit: Circuit) -> Race:
+    touching = _touching(race, circuit)
+    for hazard in touching - race.touching:
+        match hazard.kind:
+            case HazardKind.GLASS if not race.punctured:
+                race = replace(race, punctured_for=0)
+            case HazardKind.DEBRIS:
+                race = replace(
+                    race,
+                    tyre_wear=min(race.tyre_wear + DEBRIS_TYRE_WEAR, 1.0),
+                    body_damage=min(race.body_damage + DEBRIS_BODY_DAMAGE, 1.0),
+                )
+            case HazardKind.ROCKS:
+                race = replace(race, holed_tank=True)
+    return replace(race, touching=touching)
+
+
+def _touching(race: Race, circuit: Circuit) -> frozenset[Hazard]:
+    return frozenset(hazard for hazard in circuit.hazards if _touches(race, hazard))
+
+
+def _touches(race: Race, hazard: Hazard) -> bool:
+    if not hazard.at <= race.distance < hazard.at + hazard.length:
+        return False
+    if hazard.kind in WHOLE_WIDTH_HITS:
+        return _overlaps(race.lateral, CAR_WIDTH, hazard)
+    track = CAR_WIDTH / 2 - TYRE_WIDTH / 2
+    return any(
+        _overlaps(race.lateral + side * track, TYRE_WIDTH, hazard) for side in (-1, 1)
+    )
+
+
+def _overlaps(centre: Metres, width: Metres, hazard: Hazard) -> bool:
+    return abs(centre - hazard.across) < (width + hazard.width) / 2
 
 
 def _hold(race: Race, controls: Controls, car: CarSpec, dt: float) -> Race:
@@ -163,7 +232,8 @@ def off_the_road(race: Race, circuit: Circuit) -> bool:
 
 
 def at_the_limit(race: Race, circuit: Circuit, car: CarSpec) -> bool:
-    push = abs(_push(circuit.segment_at(race.distance), car, race.speed))
+    grip = _grip(car, _touching(race, circuit))
+    push = abs(_push(circuit.segment_at(race.distance), grip, race.speed))
     most_held = _steering_speed(FASTEST_STEERING, car, race.speed)
     return push > AT_THE_LIMIT_FROM * most_held
 
@@ -246,5 +316,18 @@ def _steering_speed(steering: int, car: CarSpec, speed: float) -> float:
     return math.copysign(rate * built_up, steering)
 
 
-def _push(segment: Segment, car: CarSpec, speed: float) -> float:
-    return segment.curve * speed**2 / car.grip
+def _push(segment: Segment, grip: float, speed: float) -> float:
+    return segment.curve * speed**2 / grip
+
+
+def _swing(punctured_for: float) -> Metres:
+    return SWING * math.sin(2 * math.pi * SWINGS_PER_SECOND * punctured_for)
+
+
+def _grip(car: CarSpec, under: frozenset[Hazard]) -> float:
+    kinds = {hazard.kind for hazard in under}
+    if HazardKind.OIL in kinds:
+        return car.grip * OIL_GRIP
+    if HazardKind.WATER in kinds:
+        return car.grip * WATER_GRIP
+    return car.grip

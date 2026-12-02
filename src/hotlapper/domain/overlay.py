@@ -31,6 +31,8 @@ PAUSE_Y: Final = 50
 STRIP_HEIGHT: Final = 13
 STRIP_MARGIN: Final = 3
 BORDER_THICKNESS: Final = 2
+FAULT_Y: Final = STRIP_HEIGHT + 3
+FAULT_SPACING: Final = 10
 FLASHES_PER_SECOND: Final = 2
 MESSAGE_Y: Final = 54
 BAR_Y: Final = 65
@@ -58,6 +60,8 @@ def timing_strip_shapes(race: Race) -> Iterator[Shape]:
 def overlay_shapes(race: Race, pause: PauseItem | None) -> Iterator[Shape]:
     if race.clock < GREEN_SHOWN_FOR:
         yield from _gantry(race.until_green)
+    if _flash_on(race.clock):
+        yield from _faults(race)
     if race.outcome is RaceOutcome.STRANDED:
         yield centred("STRANDED", MESSAGE_Y, Colour.RED, scale=2)
     elif race.stranded_timer > 0:
@@ -83,8 +87,22 @@ def _light_colours(until_green: float) -> list[Colour]:
     return [Colour.RED] * reds + [Colour.DARK_GREY] * still_to_come
 
 
+def _faults(race: Race) -> Iterator[Shape]:
+    faults = [
+        (race.punctured, "PUNCTURE", Colour.RED),
+        (race.holed_tank, "HOLED TANK", Colour.AMBER),
+    ]
+    open_faults = [(message, colour) for is_open, message, colour in faults if is_open]
+    for row, (message, colour) in enumerate(open_faults):
+        yield centred(message, FAULT_Y + row * FAULT_SPACING, colour)
+
+
+def _flash_on(seconds: float) -> bool:
+    return seconds * FLASHES_PER_SECOND % 1 < 0.5
+
+
 def _off_the_road(timer: float) -> Iterator[Shape]:
-    if timer * FLASHES_PER_SECOND % 1 < 0.5:
+    if _flash_on(timer):
         yield from _border()
     yield centred("OFF THE ROAD", MESSAGE_Y, Colour.AMBER)
     x = CENTRE - BAR_WIDTH // 2
