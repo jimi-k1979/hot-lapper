@@ -2,17 +2,22 @@ from collections.abc import Iterator
 
 import pytest
 
+from hotlapper.adapters.circuit_loader import PACKAGED_CIRCUITS, load_circuit
 from hotlapper.application.loop import STEP
 from hotlapper.domain.car import CAR_ROSTER, CarSpec
+from hotlapper.domain.circuit import Circuit
 from hotlapper.domain.cockpit import FULL_SCALE_MPH, MPH_PER_METRE_PER_SECOND
 from hotlapper.domain.controls import Command, Controls
-from hotlapper.domain.race import Race, drive
+from hotlapper.domain.lap_time import LapTime, to_lap_time
+from hotlapper.domain.race import Race, RaceOutcome, drive, start_race
+from tests.autopilot import autopilot_laps
 from tests.fakes import make_circuit
 
 AUTOMATIC, BALANCED, FAST = CAR_ROSTER
 FLAT = make_circuit("Flat", 10_000)
 CHANGE_UP_AT = 0.98
 LONG_ENOUGH_TO_REACH_TOP_SPEED = 120 * 60
+WESTWOOD_AERODROME = load_circuit(PACKAGED_CIRCUITS / "westwood-aerodrome.toml")
 
 
 def flat_out(car: CarSpec) -> Iterator[Race]:
@@ -57,3 +62,29 @@ def test_a_car_changed_up_in_time_reaches_top_speed_in_top_without_heating(
 
     assert races[-1].gear == len(car.ratios)
     assert all(race.heat == 0 for race in races)
+
+
+def flying_lap(circuit: Circuit, car: CarSpec) -> LapTime:
+    standing_start = start_race(circuit, lap_count=2)
+    laps = autopilot_laps(standing_start, circuit, car)
+    flying_start = next(race for race in laps if race.crossings == 2)
+    finished = next(race for race in laps if race.outcome is not None)
+    assert finished.outcome is RaceOutcome.FINISHED
+    return finished.lap_started - flying_start.lap_started
+
+
+def lap_time(minutes_and_seconds: str) -> LapTime:
+    minutes, seconds = minutes_and_seconds.split(":")
+    return to_lap_time(int(minutes) * 60 + int(seconds))
+
+
+@pytest.mark.parametrize(
+    ("car", "quickest", "slowest"),
+    [(FAST, "1:08", "1:12"), (BALANCED, "1:15", "1:19"), (AUTOMATIC, "1:33", "1:37")],
+)
+def test_ideal_flying_lap_of_westwood_aerodrome(
+    car: CarSpec, quickest: str, slowest: str
+) -> None:
+    assert (
+        lap_time(quickest) <= flying_lap(WESTWOOD_AERODROME, car) <= lap_time(slowest)
+    )
