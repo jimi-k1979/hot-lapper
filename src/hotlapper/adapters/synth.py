@@ -76,7 +76,8 @@ class Synth:
             cue = self._cues.popleft()
             self._revs = cue.revs
             for event in cue.events:
-                if tone := TONES.get(event):
+                if event in TONES:
+                    tone = TONES[event]
                     samples = round(tone.seconds * SAMPLE_RATE)
                     self._beeps.append(_Beep(tone.hz, samples))
 

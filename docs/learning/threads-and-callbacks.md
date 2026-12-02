@@ -15,10 +15,12 @@ Two threads touch the `Synth`. The game loop hands it a `SoundCue` each frame, a
 ```python
 self._cues: deque[SoundCue] = deque()
 
-def cue(self, cue: SoundCue) -> None:      # game loop
+
+def cue(self, cue: SoundCue) -> None:  # game loop
     self._cues.append(cue)
 
-def _take_cues(self) -> None:              # audio thread
+
+def _take_cues(self) -> None:  # audio thread
     while self._cues:
         cue = self._cues.popleft()
 ```

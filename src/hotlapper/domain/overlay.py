@@ -93,10 +93,10 @@ def _gantry(until_green: float) -> Iterator[Shape]:
 
 
 def _light_colours(until_green: float) -> list[Colour]:
-    reds = lights_on(until_green)
-    if reds > RED_LIGHTS:
+    lit = lights_on(until_green)
+    if lit > RED_LIGHTS:
         return [Colour.DARK_GREY] * RED_LIGHTS + [Colour.LIGHT_GREEN]
-    return [Colour.RED] * reds + [Colour.DARK_GREY] * (RED_LIGHTS + 1 - reds)
+    return [Colour.RED] * lit + [Colour.DARK_GREY] * (RED_LIGHTS + 1 - lit)
 
 
 def _faults(race: Race) -> Iterator[Shape]:
