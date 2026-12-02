@@ -98,7 +98,7 @@ class Game:
             self._renderer.present(
                 frame_for(self._screen, self._circuits, self._records)
             )
-            self._sound.update(cue_for(self._screen, self._events))
+            self._sound.update(cue_for(self._screen, self._circuits, self._events))
             self._events = ()
 
 

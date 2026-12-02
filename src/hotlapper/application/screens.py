@@ -26,7 +26,7 @@ from hotlapper.domain.race import (
 )
 from hotlapper.domain.race_view import race_frame
 from hotlapper.domain.report import mechanics_report
-from hotlapper.domain.sound import SoundCue, SoundEvent, engine_revs
+from hotlapper.domain.sound import SoundCue, SoundEvent, race_cue, race_events
 
 FIRST_LAP_COUNT: Final = 3
 MIN_LAPS: Final = 1
@@ -109,7 +109,8 @@ def transition(
     match next_screen:
         case Racing(pause=None):
             race_controls = replace(controls, commands=tuple(race_commands))
-            raced = _race_on(next_screen, race_controls, circuits, dt)
+            raced, race_sounds = _race_on(next_screen, race_controls, circuits, dt)
+            events.extend(race_sounds)
             next_screen, records = _update_records(
                 next_screen, raced, circuits, records
             )
@@ -158,17 +159,18 @@ def _update_records(
 
 def _race_on(
     racing: Racing, controls: Controls, circuits: Sequence[Circuit], dt: float
-) -> Racing | Results:
+) -> tuple[Racing | Results, tuple[SoundEvent, ...]]:
     choices = racing.choices
     circuit, car = circuits[choices.circuit], CAR_ROSTER[choices.car]
     race = drive(racing.race, controls, circuit, car, dt)
+    events = tuple(race_events(racing.race, race))
     match race.outcome:
         case None:
-            return replace(racing, race=race)
+            return replace(racing, race=race), events
         case RaceOutcome.STRANDED if racing.ended_for < STRANDED_SHOWN_FOR:
-            return replace(racing, race=race, ended_for=racing.ended_for + dt)
+            return replace(racing, race=race, ended_for=racing.ended_for + dt), events
         case outcome:
-            return _results(choices, race, outcome)
+            return _results(choices, race, outcome), events
 
 
 def _on(screen: Screen, command: Command, circuits: Sequence[Circuit]) -> Screen | None:
@@ -313,9 +315,11 @@ def frame_for(
             )
 
 
-def cue_for(screen: Screen, events: tuple[SoundEvent, ...]) -> SoundCue:
+def cue_for(
+    screen: Screen, circuits: Sequence[Circuit], events: tuple[SoundEvent, ...]
+) -> SoundCue:
     match screen:
         case Racing(choices=choices, race=race, pause=None):
-            revs = engine_revs(race, CAR_ROSTER[choices.car])
-            return SoundCue(revs=revs, events=events)
+            circuit, car = circuits[choices.circuit], CAR_ROSTER[choices.car]
+            return race_cue(race, circuit, car, events)
     return SoundCue(revs=None, events=events)
