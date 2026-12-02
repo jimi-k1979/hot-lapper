@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from typing import Final
 
@@ -16,9 +16,17 @@ from hotlapper.domain.menus import (
     title_frame,
 )
 from hotlapper.domain.overlay import PauseItem
-from hotlapper.domain.race import Race, RaceOutcome, drive, start_race
+from hotlapper.domain.race import (
+    RED_LIGHTS,
+    Race,
+    RaceOutcome,
+    drive,
+    lights_on,
+    start_race,
+)
 from hotlapper.domain.race_view import race_frame
 from hotlapper.domain.report import mechanics_report
+from hotlapper.domain.sound import SoundCue, SoundEvent, engine_revs
 
 FIRST_LAP_COUNT: Final = 3
 MIN_LAPS: Final = 1
@@ -83,9 +91,10 @@ def transition(
     circuits: Sequence[Circuit],
     records: LapRecords,
     dt: float,
-) -> tuple[Screen | None, LapRecords]:
+) -> tuple[Screen | None, LapRecords, tuple[SoundEvent, ...]]:
     next_screen: Screen | None = screen
     race_commands: list[Command] = []
+    events: list[SoundEvent] = []
     for command in controls.commands:
         match next_screen:
             case None:
@@ -94,15 +103,42 @@ def transition(
                 race_commands.append(command)
             case Title(reset=Answer.YES) if command is Command.CONFIRM:
                 records = {}
-        next_screen, records = _update_records(
-            next_screen, _on(next_screen, command, circuits), circuits, records
-        )
+        on = _on(next_screen, command, circuits)
+        events.extend(_menu_blip(command, next_screen, on))
+        next_screen, records = _update_records(next_screen, on, circuits, records)
     match next_screen:
         case Racing(pause=None):
             race_controls = replace(controls, commands=tuple(race_commands))
             raced = _race_on(next_screen, race_controls, circuits, dt)
-            return _update_records(next_screen, raced, circuits, records)
-    return next_screen, records
+            next_screen, records = _update_records(
+                next_screen, raced, circuits, records
+            )
+    events.extend(_light_beeps(screen, next_screen))
+    return next_screen, records, tuple(events)
+
+
+def _light_beeps(screen: Screen, next_screen: Screen | None) -> Iterator[SoundEvent]:
+    for light in range(_lights_on(screen), _lights_on(next_screen)):
+        yield SoundEvent.RED_LIGHT if light < RED_LIGHTS else SoundEvent.GREEN_LIGHT
+
+
+def _lights_on(screen: Screen | None) -> int:
+    match screen:
+        case Racing(race=race):
+            return lights_on(race.until_green)
+    return 0
+
+
+def _menu_blip(
+    command: Command, screen: Screen, next_screen: Screen | None
+) -> Iterator[SoundEvent]:
+    if next_screen is None or next_screen == screen:
+        return
+    match command:
+        case Command.UP | Command.DOWN | Command.LEFT | Command.RIGHT:
+            yield SoundEvent.MENU_MOVE
+        case Command.CONFIRM | Command.BACK:
+            yield SoundEvent.MENU_CONFIRM
 
 
 def _update_records(
@@ -275,3 +311,11 @@ def frame_for(
             return results_frame(
                 outcome, lap, best_lap, record, screen.record_broken, screen.report
             )
+
+
+def cue_for(screen: Screen, events: tuple[SoundEvent, ...]) -> SoundCue:
+    match screen:
+        case Racing(choices=choices, race=race, pause=None):
+            revs = engine_revs(race, CAR_ROSTER[choices.car])
+            return SoundCue(revs=revs, events=events)
+    return SoundCue(revs=None, events=events)

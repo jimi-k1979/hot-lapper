@@ -1,4 +1,3 @@
-import math
 from collections.abc import Iterator
 from enum import Enum, auto
 from typing import Final
@@ -11,11 +10,11 @@ from hotlapper.domain.layout import CENTRE, bar_back, centred, highlight, outlin
 from hotlapper.domain.palette import Colour
 from hotlapper.domain.pit_stop import Job, PitStop
 from hotlapper.domain.race import (
-    LIGHT_INTERVAL,
     RED_LIGHTS,
     STRANDED_AFTER,
     Race,
     RaceOutcome,
+    lights_on,
 )
 
 
@@ -94,11 +93,10 @@ def _gantry(until_green: float) -> Iterator[Shape]:
 
 
 def _light_colours(until_green: float) -> list[Colour]:
-    if until_green <= 0:
+    lit = lights_on(until_green)
+    if lit > RED_LIGHTS:
         return [Colour.DARK_GREY] * RED_LIGHTS + [Colour.LIGHT_GREEN]
-    still_to_come = math.ceil(until_green / LIGHT_INTERVAL)
-    reds = RED_LIGHTS + 1 - still_to_come
-    return [Colour.RED] * reds + [Colour.DARK_GREY] * still_to_come
+    return [Colour.RED] * lit + [Colour.DARK_GREY] * (RED_LIGHTS + 1 - lit)
 
 
 def _faults(race: Race) -> Iterator[Shape]:

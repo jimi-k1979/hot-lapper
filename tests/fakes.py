@@ -18,6 +18,7 @@ from hotlapper.domain.circuit import (
 from hotlapper.domain.controls import Command, Controls
 from hotlapper.domain.frame import Frame
 from hotlapper.domain.lap_time import LapRecords
+from hotlapper.domain.sound import SoundCue
 
 TRIANGLE: tuple[Point, ...] = ((0.5, 0.0), (1.0, 1.0), (0.0, 1.0))
 
@@ -82,6 +83,14 @@ class RecordingRenderer:
         self.fullscreen_toggles += 1
 
 
+class RecordingSound:
+    def __init__(self) -> None:
+        self.cues: list[SoundCue] = []
+
+    def update(self, cue: SoundCue) -> None:
+        self.cues.append(cue)
+
+
 class InMemoryLapRecordStore:
     def __init__(self, records: LapRecords | None = None) -> None:
         self._records = records or {}
@@ -102,9 +111,15 @@ class Player:
         self._clock = FakeClock()
         self._keyboard = ScriptedKeyboard()
         self._renderer = RecordingRenderer()
+        self._sound = RecordingSound()
         self.store = InMemoryLapRecordStore(records)
         self.game = Game(
-            self._clock, self._keyboard, self._renderer, self.store, circuits
+            self._clock,
+            self._keyboard,
+            self._renderer,
+            self._sound,
+            self.store,
+            circuits,
         )
 
     def press(self, *commands: Command) -> None:
@@ -134,3 +149,7 @@ class Player:
     @property
     def frame(self) -> Frame:
         return self._renderer.frames[-1]
+
+    @property
+    def cues(self) -> list[SoundCue]:
+        return self._sound.cues
