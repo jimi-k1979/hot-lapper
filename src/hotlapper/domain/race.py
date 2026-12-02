@@ -20,6 +20,7 @@ from hotlapper.domain.circuit import (
 )
 from hotlapper.domain.controls import Command, Controls
 from hotlapper.domain.lap_time import LapTime, to_lap_time
+from hotlapper.domain.pit_stop import PitStop
 
 GRAVITY: Final = 9.81
 CAR_MASS: Final = 600.0
@@ -54,6 +55,7 @@ BODY_DRAG: Final = 0.5
 HOLED_TANK_BURN: Final = 2
 HOLED_TANK_LEAK: Final = 1 / 300
 ENGINE_WEAR: Final = 1 / 7200
+TYRE_WEAR_CHANGED_OVER: Final = 0.2
 WHOLE_WIDTH_HITS: Final = frozenset({HazardKind.DEBRIS, HazardKind.ROCKS})
 
 
@@ -92,6 +94,11 @@ class Race:
     punctured_for: float | None = None
     holed_tank: bool = False
     touching: frozenset[Hazard] = frozenset()
+    pit_stop: PitStop | None = None
+
+    @property
+    def pitting(self) -> bool:
+        return self.pit_stop is not None and not self.pit_stop.done
 
     @property
     def lap(self) -> int:
@@ -119,6 +126,8 @@ def drive(
         return race
     if race.until_green > 0:
         return _hold(race, controls, car, dt)
+    if race.pit_stop is not None and race.pitting:
+        return _pit(race, race.pit_stop, car, dt)
     gear = _gear(race, controls, car)
     segment = circuit.segment_at(race.distance)
     under = _touching(race, circuit)
@@ -169,6 +178,10 @@ def drive(
     )
     moved = _puncture_worn_out_tyres(_hit_hazards(moved, circuit, car))
     moved = replace(moved, stranded_timer=_stranded_timer(moved, circuit, dt))
+    if not _along_the_pit_area(moved, circuit):
+        moved = replace(moved, pit_stop=None)
+    elif moved.pit_stop is None and _stopped_in_the_pit_area(moved, circuit):
+        moved = replace(moved, pit_stop=_pit_stop(moved))
     moved = replace(moved, outcome=_outcome(moved))
     if distance < circuit.length:
         return moved
@@ -248,6 +261,33 @@ def _hold(race: Race, controls: Controls, car: CarSpec, dt: float) -> Race:
     )
 
 
+def _pit_stop(race: Race) -> PitStop:
+    return PitStop(
+        arriving_fuel=race.fuel,
+        patch_tank=race.holed_tank,
+        change_tyres=race.punctured or race.tyre_wear > TYRE_WEAR_CHANGED_OVER,
+        arriving_body_damage=race.body_damage,
+    )
+
+
+def _pit(race: Race, stop: PitStop, car: CarSpec, dt: float) -> Race:
+    stop = replace(stop, elapsed=stop.elapsed + dt)
+    if stop.tyres_changed:
+        race = replace(race, tyre_wear=0, punctured_for=None)
+    race = replace(
+        race,
+        clock=race.clock + dt,
+        revs=IDLE_REVS,
+        heat=_heat(race.heat, IDLE_REVS, car, dt),
+        engine_wear=_engine_wear(race, car, dt),
+        fuel=stop.fuel,
+        holed_tank=race.holed_tank and not stop.tank_patched,
+        body_damage=stop.body_damage,
+        pit_stop=stop,
+    )
+    return replace(race, outcome=_outcome(race))
+
+
 def off_the_road(race: Race, circuit: Circuit) -> bool:
     return abs(race.lateral) + CAR_WIDTH / 2 - TYRE_WIDTH > circuit.width / 2
 
@@ -257,6 +297,19 @@ def at_the_limit(race: Race, circuit: Circuit, car: CarSpec) -> bool:
     push = abs(_push(circuit.segment_at(race.distance), grip, race.speed))
     most_held = _steering_speed(FASTEST_STEERING, car, race.speed)
     return push > AT_THE_LIMIT_FROM * most_held
+
+
+def _stopped_in_the_pit_area(race: Race, circuit: Circuit) -> bool:
+    pit_area = circuit.pit_area
+    across = race.lateral * pit_area.side.sign
+    return race.speed == 0 and (
+        CAR_WIDTH / 2 <= across <= circuit.width / 2 - CAR_WIDTH / 2
+    )
+
+
+def _along_the_pit_area(race: Race, circuit: Circuit) -> bool:
+    pit_area = circuit.pit_area
+    return pit_area.at <= race.distance < pit_area.at + pit_area.length
 
 
 def _stranded_timer(race: Race, circuit: Circuit, dt: float) -> float:
@@ -270,7 +323,7 @@ def _outcome(race: Race) -> RaceOutcome | None:
         return RaceOutcome.WRECKED
     if race.stranded_timer > STRANDED_AFTER:
         return RaceOutcome.STRANDED
-    if race.fuel == 0 and race.speed == 0:
+    if race.fuel == 0 and race.speed == 0 and not race.pitting:
         return RaceOutcome.OUT_OF_FUEL
     return None
 

@@ -171,3 +171,27 @@ def test_driving_over_glass_and_rocks_flashes_both_faults() -> None:
     assert race(player).punctured
     assert race(player).holed_tank
     assert messages == {"PUNCTURE", "HOLED TANK"}
+
+
+def test_stopping_in_the_pit_area_tops_up_the_tank_and_lets_the_car_go(
+    player: Player,
+) -> None:
+    player.hold(Controls(accelerate=True, steer_right_fast=True))
+    while race(player).lateral < CIRCUIT.width / 4:
+        player.wait(1)
+    player.hold(Controls(accelerate=True))
+    while race(player).crossings == 0 or race(player).distance < CIRCUIT.pit_area.at:
+        player.wait(1)
+    player.hold(Controls(brake=True))
+    while race(player).speed > 0:
+        player.wait(1)
+    overlay = race_view(player).overlay
+
+    assert race(player).pitting
+    assert "PIT STOP" in [shape.string for shape in overlay if isinstance(shape, Text)]
+    player.hold(Controls(accelerate=True))
+    while race(player).pitting:
+        player.wait(1)
+    assert race(player).fuel == 1
+    player.wait(ONE_SECOND)
+    assert race(player).speed > 0
