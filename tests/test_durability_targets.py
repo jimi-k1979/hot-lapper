@@ -8,8 +8,8 @@ from hotlapper.application.loop import STEP
 from hotlapper.domain.car import CAR_ROSTER, CarSpec
 from hotlapper.domain.circuit import Hazard, HazardKind
 from hotlapper.domain.controls import Controls
-from hotlapper.domain.race import Race, RaceOutcome, drive, start_race
-from tests.autopilot import autopilot_laps
+from hotlapper.domain.race import Race, RaceOutcome, drive
+from tests.autopilot import flying_lap
 from tests.fakes import make_circuit
 
 AUTOMATIC, BALANCED, FAST = CAR_ROSTER
@@ -53,16 +53,7 @@ class FlyingLap:
 
 @pytest.fixture(scope="module")
 def flying_laps() -> Mapping[CarSpec, FlyingLap]:
-    return {car: _flying_lap(car) for car in CAR_ROSTER}
-
-
-def _flying_lap(car: CarSpec) -> FlyingLap:
-    standing_start = start_race(WESTWOOD_AERODROME, lap_count=2)
-    laps = autopilot_laps(standing_start, WESTWOOD_AERODROME, car)
-    start = next(race for race in laps if race.crossings == 2)
-    end = next(race for race in laps if race.crossings == 3)
-    assert end.outcome is RaceOutcome.FINISHED
-    return FlyingLap(start, end)
+    return {car: FlyingLap(*flying_lap(WESTWOOD_AERODROME, car)) for car in CAR_ROSTER}
 
 
 @pytest.mark.parametrize(("car", "km"), [(FAST, 50), (BALANCED, 80), (AUTOMATIC, 120)])

@@ -12,11 +12,9 @@ from hotlapper.domain.lap_time import LapTime, to_lap_time
 from hotlapper.domain.race import (
     MPH_PER_METRE_PER_SECOND,
     Race,
-    RaceOutcome,
     drive,
-    start_race,
 )
-from tests.autopilot import autopilot_laps
+from tests.autopilot import flying_lap
 from tests.fakes import make_circuit
 
 AUTOMATIC, BALANCED, FAST = CAR_ROSTER
@@ -70,12 +68,8 @@ def test_a_car_changed_up_in_time_reaches_top_speed_in_top_without_heating(
     assert all(race.heat == 0 for race in races)
 
 
-def flying_lap(circuit: Circuit, car: CarSpec) -> LapTime:
-    standing_start = start_race(circuit, lap_count=2)
-    laps = autopilot_laps(standing_start, circuit, car)
-    flying_start = next(race for race in laps if race.crossings == 2)
-    finished = next(race for race in laps if race.outcome is not None)
-    assert finished.outcome is RaceOutcome.FINISHED
+def flying_lap_time(circuit: Circuit, car: CarSpec) -> LapTime:
+    flying_start, finished = flying_lap(circuit, car)
     return finished.lap_started - flying_start.lap_started
 
 
@@ -92,5 +86,7 @@ def test_ideal_flying_lap_of_westwood_aerodrome(
     car: CarSpec, quickest: str, slowest: str
 ) -> None:
     assert (
-        lap_time(quickest) <= flying_lap(WESTWOOD_AERODROME, car) <= lap_time(slowest)
+        lap_time(quickest)
+        <= flying_lap_time(WESTWOOD_AERODROME, car)
+        <= lap_time(slowest)
     )

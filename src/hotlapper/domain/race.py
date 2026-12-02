@@ -167,9 +167,7 @@ def drive(
         tyre_wear=_tyre_wear(race, car, segment, travelled),
         punctured_for=punctured_for,
     )
-    moved = _hit_hazards(moved, circuit, car)
-    if moved.tyre_wear >= 1 and not moved.punctured:
-        moved = replace(moved, punctured_for=0)
+    moved = _puncture_worn_out_tyres(_hit_hazards(moved, circuit, car))
     moved = replace(moved, stranded_timer=_stranded_timer(moved, circuit, dt))
     moved = replace(moved, outcome=_outcome(moved))
     if distance < circuit.length:
@@ -202,11 +200,17 @@ def _hit_hazards(race: Race, circuit: Circuit, car: CarSpec) -> Race:
                 race = replace(
                     race,
                     tyre_wear=min(race.tyre_wear + DEBRIS_TYRE_WEAR, 1.0),
-                    body_damage=min(race.body_damage + car.debris_damage, 1.0),
+                    body_damage=min(race.body_damage + car.debris_body_damage, 1.0),
                 )
             case HazardKind.ROCKS:
                 race = replace(race, holed_tank=True)
     return replace(race, touching=touching)
+
+
+def _puncture_worn_out_tyres(race: Race) -> Race:
+    if race.tyre_wear >= 1 and not race.punctured:
+        return replace(race, punctured_for=0)
+    return race
 
 
 def _touching(race: Race, circuit: Circuit) -> frozenset[Hazard]:
@@ -239,6 +243,8 @@ def _hold(race: Race, controls: Controls, car: CarSpec, dt: float) -> Race:
         launch_left=car.launch_time,
         revs=revs,
         heat=_heat(race.heat, revs, car, dt),
+        fuel=_fuel(race, controls, revs, car, dt),
+        engine_wear=_engine_wear(race, car, dt),
     )
 
 
@@ -336,7 +342,7 @@ def _fuel(race: Race, pedals: Controls, revs: Revs, car: CarSpec, dt: float) -> 
 
 
 def _engine_wear(race: Race, car: CarSpec, dt: float) -> float:
-    wear = ENGINE_WEAR * (1 + car.heat_wear * race.heat) * dt
+    wear = ENGINE_WEAR * (1 + car.heat_wear_factor * race.heat) * dt
     return min(race.engine_wear + wear, 1.0)
 
 

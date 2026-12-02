@@ -10,19 +10,19 @@ CAUSES: Final[Mapping[RaceOutcome, str]] = {
     RaceOutcome.STRANDED: "YOU SAT TOO LONG OFF THE ROAD.",
     RaceOutcome.RETIRED: "YOU CALLED IT A DAY.",
 }
-ENGINE: Final = (
+ENGINE_SENTENCES: Final = (
     "THE ENGINE IS SWEET AS A NUT.",
     "THE ENGINE IS STARTING TO TIRE.",
     "THE ENGINE IS ON ITS LAST LEGS.",
     "THE ENGINE IS FIT FOR SCRAP.",
 )
-TYRES: Final = (
+TYRES_SENTENCES: Final = (
     "THE TYRES ARE AS GOOD AS NEW.",
     "THE TYRES HAVE PLENTY LEFT IN THEM.",
     "THE TYRES ARE WEARING THIN.",
     "THE TYRES ARE BALD.",
 )
-BODY: Final = (
+BODY_SENTENCES: Final = (
     "THE BODYWORK IS WITHOUT A MARK.",
     "THE BODYWORK HAS A FEW DENTS.",
     "THE BODYWORK IS BADLY BENT.",
@@ -39,9 +39,9 @@ def mechanics_report(race: Race, outcome: RaceOutcome) -> tuple[str, ...]:
 def _sentences(race: Race, outcome: RaceOutcome) -> Iterator[str]:
     if outcome in CAUSES:
         yield CAUSES[outcome]
-    yield _band(ENGINE, race.engine_wear)
-    yield _band(TYRES, race.tyre_wear)
-    yield _band(BODY, race.body_damage)
+    yield _band(ENGINE_SENTENCES, race.engine_wear)
+    yield _band(TYRES_SENTENCES, race.tyre_wear)
+    yield _band(BODY_SENTENCES, race.body_damage)
     if race.punctured:
         yield PUNCTURE
     if race.holed_tank:

@@ -7,6 +7,12 @@ from hotlapper.domain.report import mechanics_report
 
 NEW_CAR = Race(distance=0)
 WORN = Race(distance=0, engine_wear=0.3, tyre_wear=0.6, body_damage=0.9)
+FAULTY = Race(distance=0, punctured_for=3, holed_tank=True)
+BAND_STARTS = (0, 0.25, 0.5, 0.75)
+
+
+def worn_evenly(harm: float) -> Race:
+    return Race(distance=0, engine_wear=harm, tyre_wear=harm, body_damage=harm)
 
 
 def test_a_finished_race_reports_engine_tyres_and_body_in_that_order() -> None:
@@ -25,15 +31,11 @@ def test_a_finished_race_reports_engine_tyres_and_body_in_that_order() -> None:
 )
 def test_each_part_is_described_in_one_of_four_bands(harm: float, band: int) -> None:
     reports = [
-        mechanics_report(
-            Race(distance=0, engine_wear=level, tyre_wear=level, body_damage=level),
-            RaceOutcome.FINISHED,
-        )
-        for level in (0, 0.25, 0.5, 0.75)
+        mechanics_report(worn_evenly(start), RaceOutcome.FINISHED)
+        for start in BAND_STARTS
     ]
-    race = Race(distance=0, engine_wear=harm, tyre_wear=harm, body_damage=harm)
 
-    assert mechanics_report(race, RaceOutcome.FINISHED) == reports[band]
+    assert mechanics_report(worn_evenly(harm), RaceOutcome.FINISHED) == reports[band]
     assert len({report[0] for report in reports}) == 4
 
 
@@ -57,8 +59,7 @@ def test_a_race_that_ended_early_starts_with_its_cause(
 
 
 def test_each_open_fault_gets_a_sentence_at_the_end() -> None:
-    faulty = Race(distance=0, punctured_for=3, holed_tank=True)
-    report = mechanics_report(faulty, RaceOutcome.FINISHED)
+    report = mechanics_report(FAULTY, RaceOutcome.FINISHED)
 
     assert report[:3] == mechanics_report(NEW_CAR, RaceOutcome.FINISHED)
     assert report[3:] == ("ONE TYRE IS PUNCTURED.", "THE FUEL TANK IS HOLED.")
@@ -73,15 +74,11 @@ def test_the_fuel_left_is_not_mentioned() -> None:
 
 
 def test_every_sentence_fits_across_the_screen_in_the_large_font() -> None:
-    faulty = Race(distance=0, punctured_for=3, holed_tank=True)
+    races = (FAULTY, *(worn_evenly(start) for start in BAND_STARTS))
     sentences = {
         sentence
         for outcome in RaceOutcome
-        for level in (0, 0.25, 0.5, 0.75)
-        for race in (
-            faulty,
-            Race(distance=0, engine_wear=level, tyre_wear=level, body_damage=level),
-        )
+        for race in races
         for sentence in mechanics_report(race, outcome)
     }
 

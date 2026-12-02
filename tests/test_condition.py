@@ -9,7 +9,7 @@ from hotlapper.domain.controls import Controls
 from hotlapper.domain.race import Race, RaceOutcome, drive
 from tests.fakes import make_circuit
 
-CAR = CAR_ROSTER[1]
+_, BALANCED, _ = CAR_ROSTER
 COAST = Controls()
 THROTTLE = Controls(accelerate=True)
 ONE_SECOND = 60
@@ -28,7 +28,7 @@ def drive_for(
     circuit: Circuit = LONG_STRAIGHT,
 ) -> Race:
     for _ in range(steps):
-        race = drive(race, controls, circuit, CAR, STEP)
+        race = drive(race, controls, circuit, BALANCED, STEP)
     return race
 
 
@@ -141,7 +141,7 @@ def test_an_empty_car_coasts() -> None:
 def test_an_empty_car_runs_out_of_fuel_when_it_rolls_to_a_stop() -> None:
     race = replace(CRUISING, fuel=0)
     for _ in range(60 * ONE_SECOND):
-        race = drive(race, THROTTLE, LONG_STRAIGHT, CAR, STEP)
+        race = drive(race, THROTTLE, LONG_STRAIGHT, BALANCED, STEP)
         if race.outcome is not None:
             break
 
@@ -153,8 +153,16 @@ def test_an_empty_car_that_coasts_over_the_line_on_the_last_lap_finishes() -> No
     short = make_circuit("Short", 200)
     race = Race(distance=150, speed=30, fuel=0, crossings=2, lap_count=1)
     for _ in range(60 * ONE_SECOND):
-        race = drive(race, THROTTLE, short, CAR, STEP)
+        race = drive(race, THROTTLE, short, BALANCED, STEP)
         if race.outcome is not None:
             break
 
     assert race.outcome is RaceOutcome.FINISHED
+
+
+def test_the_engine_wears_and_burns_fuel_while_revved_on_the_grid() -> None:
+    on_the_grid = Race(distance=0, until_green=3, heat=1)
+    race = drive(on_the_grid, THROTTLE, LONG_STRAIGHT, BALANCED, STEP)
+
+    assert race.engine_wear > 0
+    assert race.fuel < 1

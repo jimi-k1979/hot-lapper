@@ -6,7 +6,15 @@ from hotlapper.application.loop import STEP
 from hotlapper.domain.car import CarSpec, Revs
 from hotlapper.domain.circuit import SEGMENT_LENGTH, Circuit
 from hotlapper.domain.controls import Command, Controls
-from hotlapper.domain.race import IDLE_REVS, TYRE_RADIUS, Race, drive, worn_grip
+from hotlapper.domain.race import (
+    IDLE_REVS,
+    TYRE_RADIUS,
+    Race,
+    RaceOutcome,
+    drive,
+    start_race,
+    worn_grip,
+)
 
 LIMIT_MARGIN = 0.95
 HIGHEST_REVS = 0.99
@@ -23,6 +31,15 @@ def autopilot_laps(race: Race, circuit: Circuit, car: CarSpec) -> Iterator[Race]
     while True:
         race = drive(race, autopilot(race, circuit, car), circuit, car, STEP)
         yield race
+
+
+def flying_lap(circuit: Circuit, car: CarSpec) -> tuple[Race, Race]:
+    standing_start = start_race(circuit, lap_count=2)
+    laps = autopilot_laps(standing_start, circuit, car)
+    flying_start = next(race for race in laps if race.crossings == 2)
+    finished = next(race for race in laps if race.outcome is not None)
+    assert finished.outcome is RaceOutcome.FINISHED
+    return flying_start, finished
 
 
 def autopilot(race: Race, circuit: Circuit, car: CarSpec) -> Controls:
