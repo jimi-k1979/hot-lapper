@@ -6,7 +6,15 @@ from hotlapper.application.loop import STEP
 from hotlapper.domain.car import CarSpec, Revs
 from hotlapper.domain.circuit import SEGMENT_LENGTH, Circuit
 from hotlapper.domain.controls import Command, Controls
-from hotlapper.domain.race import IDLE_REVS, TYRE_RADIUS, Race, drive
+from hotlapper.domain.race import (
+    IDLE_REVS,
+    TYRE_RADIUS,
+    Race,
+    RaceOutcome,
+    drive,
+    start_race,
+    worn_grip,
+)
 
 LIMIT_MARGIN = 0.95
 HIGHEST_REVS = 0.99
@@ -25,6 +33,15 @@ def autopilot_laps(race: Race, circuit: Circuit, car: CarSpec) -> Iterator[Race]
         yield race
 
 
+def flying_lap(circuit: Circuit, car: CarSpec) -> tuple[Race, Race]:
+    standing_start = start_race(circuit, lap_count=2)
+    laps = autopilot_laps(standing_start, circuit, car)
+    flying_start = next(race for race in laps if race.crossings == 2)
+    finished = next(race for race in laps if race.outcome is not None)
+    assert finished.outcome is RaceOutcome.FINISHED
+    return flying_start, finished
+
+
 def autopilot(race: Race, circuit: Circuit, car: CarSpec) -> Controls:
     flat_out = race.speed < _safe_speed(race, circuit, car)
     commands = _gear_change(race, car)
@@ -41,19 +58,21 @@ def autopilot(race: Race, circuit: Circuit, car: CarSpec) -> Controls:
 
 def _safe_speed(race: Race, circuit: Circuit, car: CarSpec) -> float:
     stopping_distance = race.speed**2 / (2 * car.braking)
-    safest = _cornering_limit(car, circuit.segment_at(race.distance).curve)
+    grip = worn_grip(car, race.tyre_wear)
+    safest = _cornering_limit(car, grip, circuit.segment_at(race.distance).curve)
     ahead = SEGMENT_LENGTH - race.distance % SEGMENT_LENGTH
     while ahead < stopping_distance:
-        limit = _cornering_limit(car, circuit.segment_at(race.distance + ahead).curve)
+        curve = circuit.segment_at(race.distance + ahead).curve
+        limit = _cornering_limit(car, grip, curve)
         safest = min(safest, math.sqrt(limit**2 + 2 * car.braking * ahead))
         ahead += SEGMENT_LENGTH
     return safest
 
 
-def _cornering_limit(car: CarSpec, curve: float) -> float:
+def _cornering_limit(car: CarSpec, grip: float, curve: float) -> float:
     if curve == 0:
         return math.inf
-    return LIMIT_MARGIN * math.sqrt(car.steering_rates.fast * car.grip / abs(curve))
+    return LIMIT_MARGIN * math.sqrt(car.steering_rates.fast * grip / abs(curve))
 
 
 def _gear_change(race: Race, car: CarSpec) -> tuple[Command, ...]:

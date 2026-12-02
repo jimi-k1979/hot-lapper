@@ -18,6 +18,7 @@ from hotlapper.domain.menus import (
 from hotlapper.domain.overlay import PauseItem
 from hotlapper.domain.race import Race, RaceOutcome, drive, start_race
 from hotlapper.domain.race_view import race_frame
+from hotlapper.domain.report import mechanics_report
 
 FIRST_LAP_COUNT: Final = 3
 MIN_LAPS: Final = 1
@@ -69,6 +70,7 @@ class Results:
     outcome: RaceOutcome
     lap: int
     best_lap: LapTime | None
+    report: tuple[str, ...]
     record_broken: bool = False
 
 
@@ -244,7 +246,8 @@ def _pause_menu(racing: Racing, item: PauseItem, command: Command) -> Racing | R
 
 
 def _results(choices: Choices, race: Race, outcome: RaceOutcome) -> Results:
-    return Results(choices, outcome, race.lap, race.best_lap)
+    report = mechanics_report(race, outcome)
+    return Results(choices, outcome, race.lap, race.best_lap, report)
 
 
 def _moved(value: int, command: Command, lowest: int, highest: int) -> int:
@@ -269,4 +272,6 @@ def frame_for(
             return race_frame(circuit, car, race, pause)
         case Results(choices=choices, outcome=outcome, lap=lap, best_lap=best_lap):
             record = records.get(circuits[choices.circuit].circuit_id)
-            return results_frame(outcome, lap, best_lap, record, screen.record_broken)
+            return results_frame(
+                outcome, lap, best_lap, record, screen.record_broken, screen.report
+            )

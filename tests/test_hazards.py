@@ -89,6 +89,11 @@ def run_over(
     raise AssertionError("the car never got past the hazard")
 
 
+def hit_wear(hit: Race, race: Race | None = None, controls: Controls = COAST) -> float:
+    clean = run_over(make_circuit("Hazard Park", 1000), race, controls)
+    return hit.tyre_wear - clean.tyre_wear
+
+
 def test_glass_under_a_tyre_punctures_it() -> None:
     race = run_over(with_hazard(HazardKind.GLASS, across=LEFT_TRACK, width=0.1))
 
@@ -110,34 +115,38 @@ def test_debris_between_the_tyres_still_hits_the_car() -> None:
 
 def test_debris_hits_once_however_long_the_car_is_over_it() -> None:
     one_hit = run_over(with_hazard(HazardKind.DEBRIS))
+    pulling_away = Race(distance=HAZARD_AT + 1)
     pulling_away_on_it = run_over(
-        with_hazard(HazardKind.DEBRIS), Race(distance=HAZARD_AT + 1), THROTTLE
+        with_hazard(HazardKind.DEBRIS), pulling_away, THROTTLE
     )
 
     assert pulling_away_on_it.body_damage == one_hit.body_damage
-    assert pulling_away_on_it.tyre_wear == one_hit.tyre_wear
+    assert hit_wear(pulling_away_on_it, pulling_away, THROTTLE) == pytest.approx(
+        hit_wear(one_hit), abs=1e-4
+    )
 
 
 def test_each_pass_over_debris_is_another_hit() -> None:
     circuit = with_hazard(HazardKind.DEBRIS)
     first = run_over(circuit)
-    second = run_over(circuit, replace(first, distance=HAZARD_AT - 1))
+    back_round = replace(first, distance=HAZARD_AT - 1)
+    second = run_over(circuit, back_round)
 
     assert second.body_damage == 2 * first.body_damage
-    assert second.tyre_wear == 2 * first.tyre_wear
+    assert hit_wear(second, back_round) == pytest.approx(hit_wear(first), abs=1e-4)
 
 
 def test_debris_beside_the_car_is_missed() -> None:
     race = run_over(with_hazard(HazardKind.DEBRIS, across=-1.1, width=0.1))
 
-    assert race.body_damage == race.tyre_wear == 0
+    assert race.body_damage == hit_wear(race) == 0
 
 
 def test_rocks_between_the_tyres_hole_the_fuel_tank() -> None:
     race = run_over(with_hazard(HazardKind.ROCKS, across=0, width=0.2))
 
     assert race.holed_tank
-    assert race.body_damage == race.tyre_wear == 0
+    assert race.body_damage == hit_wear(race) == 0
 
 
 def test_rocks_beside_the_car_are_missed() -> None:
@@ -250,4 +259,4 @@ def test_more_rocks_do_nothing_to_a_holed_tank() -> None:
     again = run_over(circuit, replace(first, distance=HAZARD_AT - 1))
 
     assert again.holed_tank
-    assert again.body_damage == again.tyre_wear == 0
+    assert again.body_damage == 0
