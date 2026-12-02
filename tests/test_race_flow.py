@@ -10,7 +10,7 @@ from hotlapper.domain.circuit import (
     SceneryKind,
 )
 from hotlapper.domain.controls import Command, Controls
-from hotlapper.domain.frame import RaceFrame
+from hotlapper.domain.frame import RaceFrame, Text
 from hotlapper.domain.pictures import Picture
 from hotlapper.domain.race import Race
 from tests.fakes import Player, make_circuit
@@ -147,3 +147,27 @@ def test_closing_the_window_quits_from_a_race(player: Player) -> None:
     player.press(Command.QUIT)
 
     assert not player.game.running
+
+
+def test_driving_over_glass_and_rocks_flashes_both_faults() -> None:
+    hazards = [
+        Hazard(kind=kind, at=at, across=0, length=5, width=10)
+        for kind, at in ((HazardKind.GLASS, 100), (HazardKind.ROCKS, 120))
+    ]
+    player = Player([make_circuit("Hazard Park", 1000, hazards=hazards)])
+    player.press(ENTER, ENTER, ENTER, ENTER)
+    player.wait_for_green()
+    player.hold(Controls(accelerate=True))
+    player.wait(15 * ONE_SECOND)
+    messages: set[str] = set()
+    for _ in range(ONE_SECOND):
+        player.wait(1)
+        messages |= {
+            shape.string
+            for shape in race_view(player).overlay
+            if isinstance(shape, Text)
+        }
+
+    assert race(player).punctured
+    assert race(player).holed_tank
+    assert messages == {"PUNCTURE", "HOLED TANK"}

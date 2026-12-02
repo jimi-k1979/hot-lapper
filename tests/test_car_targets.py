@@ -6,10 +6,16 @@ from hotlapper.adapters.circuit_loader import PACKAGED_CIRCUITS, load_circuit
 from hotlapper.application.loop import STEP
 from hotlapper.domain.car import CAR_ROSTER, CarSpec
 from hotlapper.domain.circuit import Circuit
-from hotlapper.domain.cockpit import FULL_SCALE_MPH, MPH_PER_METRE_PER_SECOND
+from hotlapper.domain.cockpit import FULL_SCALE_MPH
 from hotlapper.domain.controls import Command, Controls
 from hotlapper.domain.lap_time import LapTime, to_lap_time
-from hotlapper.domain.race import Race, RaceOutcome, drive, start_race
+from hotlapper.domain.race import (
+    MPH_PER_METRE_PER_SECOND,
+    Race,
+    RaceOutcome,
+    drive,
+    start_race,
+)
 from tests.autopilot import autopilot_laps
 from tests.fakes import make_circuit
 
