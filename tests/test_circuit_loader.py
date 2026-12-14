@@ -160,8 +160,6 @@ def test_westwood_aerodrome_is_a_flat_4780_m_circuit() -> None:
     assert westwood.name == "Westwood Aerodrome"
     assert westwood.length == 4780
     assert all(segment.height == 0 for segment in westwood.segments)
-    assert 5 <= len(westwood.hazards) <= 8
-    assert 12 <= len(westwood.outline) <= 30
 
 
 def test_harrowmere_is_a_5375_m_circuit_in_gentle_hills() -> None:
@@ -171,8 +169,14 @@ def test_harrowmere_is_a_5375_m_circuit_in_gentle_hills() -> None:
     assert harrowmere.name == "Harrowmere"
     assert harrowmere.length == 5375
     assert 10 <= max(heights) - min(heights) <= 15
-    assert 5 <= len(harrowmere.hazards) <= 8
-    assert 12 <= len(harrowmere.outline) <= 30
+
+
+@pytest.mark.parametrize("circuit", load_circuits(), ids=attrgetter("circuit_id"))
+def test_a_packaged_circuit_has_a_few_hazards_and_a_simple_outline(
+    circuit: Circuit,
+) -> None:
+    assert 5 <= len(circuit.hazards) <= 8
+    assert 12 <= len(circuit.outline) <= 30
 
 
 @pytest.mark.parametrize("circuit", load_circuits(), ids=attrgetter("circuit_id"))

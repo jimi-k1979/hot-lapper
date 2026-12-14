@@ -281,7 +281,7 @@ width = 3
 # Regatta Chicane braking zone
 [[hazards]]
 kind = "debris"
-at = 2090
+at = 2110
 across = 2.8
 length = 5
 width = 2
@@ -305,7 +305,7 @@ width = 2.5
 # Weir braking zone
 [[hazards]]
 kind = "water"
-at = 4905
+at = 4945
 across = 2.5
 length = 15
 width = 3
@@ -323,7 +323,7 @@ across = -24
 [[scenery]]
 kind = "bush"
 at = 480
-across = 14
+across = -14
 
 [[scenery]]
 kind = "tree"
@@ -343,7 +343,7 @@ across = -14
 [[scenery]]
 kind = "marker_post"
 at = 1750
-across = -13
+across = 13
 
 [[scenery]]
 kind = "grandstand"
@@ -358,7 +358,7 @@ across = 24
 [[scenery]]
 kind = "marker_post"
 at = 2700
-across = 13
+across = -13
 
 [[scenery]]
 kind = "tree"
@@ -382,8 +382,8 @@ across = 18
 
 [[scenery]]
 kind = "marker_post"
-at = 4570
-across = -13
+at = 4480
+across = 13
 
 [[scenery]]
 kind = "grandstand"
