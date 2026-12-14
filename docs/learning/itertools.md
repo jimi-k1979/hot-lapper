@@ -42,7 +42,7 @@ for height, run in groupby(enumerate(heights), key=itemgetter(1)):
 
 `takewhile(test, iterator)` passes items on until the first one that fails the test, then stops for good. `autopilot_laps` never ends, so a test that wants every step of a race uses `takewhile(lambda race: race.outcome is None, lap)`: it hands on each step until the race has an outcome. An `if` in a comprehension wouldn't do, because it skips items but never stops asking for more.
 
-It works on a list that does end, too. `takewhile(is_straight, reversed(sections))` walks back from the end of a circuit and stops at its last corner, which gives the straights that lead up to the start/finish line.
+It works on a list that does end, too. `takewhile(lambda section: isinstance(section, Straight), reversed(sections))` walks back from the end of a circuit and stops at its last corner, which gives the straights that lead up to the start/finish line.
 
 ## Unzipping: `zip(*pairs)`
 

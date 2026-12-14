@@ -299,9 +299,9 @@ def _corner_arrows(
                     across = -turn.sign * (width / 2 + OUTER_LIMIT + ARROW_SETBACK)
                     arrows.extend(
                         CornerArrow(
-                            at=(start - before) % length, across=across, turn=turn
+                            at=(start - distance) % length, across=across, turn=turn
                         )
-                        for before in _arrow_distances(approach)
+                        for distance in _arrow_distances(approach)
                     )
                 approach = 0
         start += section.length
@@ -309,11 +309,14 @@ def _corner_arrows(
 
 
 def _arrow_distances(approach: Metres) -> Sequence[Metres]:
-    return [d for d in ARROW_DISTANCES if d <= approach] or [approach]
+    fitting = [distance for distance in ARROW_DISTANCES if distance <= approach]
+    return fitting or [approach]
 
 
 def _closing_straight(sections: Sequence[Section]) -> Metres:
-    straights = takewhile(lambda s: isinstance(s, Straight), reversed(sections))
+    straights = takewhile(
+        lambda section: isinstance(section, Straight), reversed(sections)
+    )
     return sum(straight.length for straight in straights)
 
 
