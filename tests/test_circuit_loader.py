@@ -1,3 +1,4 @@
+from operator import attrgetter
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ from hotlapper.adapters.circuit_loader import (
     load_circuits,
 )
 from hotlapper.domain.circuit import (
+    Circuit,
     CircuitDataError,
     Hazard,
     HazardKind,
@@ -16,6 +18,9 @@ from hotlapper.domain.circuit import (
     SceneryKind,
     Side,
 )
+from hotlapper.domain.road import road_view
+
+SIGHT_DISTANCE = 100
 
 VALID = """
 name = "Test Park"
@@ -155,8 +160,32 @@ def test_westwood_aerodrome_is_a_flat_4780_m_circuit() -> None:
     assert westwood.name == "Westwood Aerodrome"
     assert westwood.length == 4780
     assert all(segment.height == 0 for segment in westwood.segments)
-    assert 5 <= len(westwood.hazards) <= 8
-    assert 12 <= len(westwood.outline) <= 30
+
+
+def test_harrowmere_is_a_5375_m_circuit_in_gentle_hills() -> None:
+    harrowmere = load_circuit(PACKAGED_CIRCUITS / "harrowmere.toml")
+    heights = [segment.height for segment in harrowmere.segments]
+
+    assert harrowmere.name == "Harrowmere"
+    assert harrowmere.length == 5375
+    assert 10 <= max(heights) - min(heights) <= 15
+
+
+@pytest.mark.parametrize("circuit", load_circuits(), ids=attrgetter("circuit_id"))
+def test_a_packaged_circuit_has_a_few_hazards_and_a_simple_outline(
+    circuit: Circuit,
+) -> None:
+    assert 5 <= len(circuit.hazards) <= 8
+    assert 12 <= len(circuit.outline) <= 30
+
+
+@pytest.mark.parametrize("circuit", load_circuits(), ids=attrgetter("circuit_id"))
+def test_no_packaged_hazard_hides_behind_a_crest(circuit: Circuit) -> None:
+    for hazard in circuit.hazards:
+        for ahead in range(10, SIGHT_DISTANCE + 1, 10):
+            spot = road_view(circuit, hazard.at - ahead, 0).spot(ahead, hazard.across)
+            assert spot is not None
+            assert spot.y <= spot.hidden_below, f"{hazard.kind} at {hazard.at}"
 
 
 def test_packaged_circuits_load_shortest_first() -> None:
