@@ -42,6 +42,8 @@ for height, run in groupby(enumerate(heights), key=itemgetter(1)):
 
 `takewhile(test, iterator)` passes items on until the first one that fails the test, then stops for good. `autopilot_laps` never ends, so a test that wants every step of a race uses `takewhile(lambda race: race.outcome is None, lap)`: it hands on each step until the race has an outcome. An `if` in a comprehension wouldn't do, because it skips items but never stops asking for more.
 
+It works on a list that does end, too. `takewhile(is_straight, reversed(sections))` walks back from the end of a circuit and stops at its last corner, which gives the straights that lead up to the start/finish line.
+
 ## Unzipping: `zip(*pairs)`
 
 `zip` is a builtin, but it works in the same lazy way. Given a list of pairs, the `*` passes each pair as a separate argument, so `zip(*[(1, 2), (3, 4)])` gives `(1, 3)` and then `(2, 4)`. A hazard piece uses it to split its outline into distances along and across, so it can average each one to find its middle.
@@ -53,6 +55,7 @@ The road is drawn from the segments just ahead of the car, round and round the c
 ## In the code
 
 - [`domain/road.py`](../../src/hotlapper/domain/road.py): `visible_segments`, and `_paintwork_by_segment` for `defaultdict`
+- [`domain/circuit.py`](../../src/hotlapper/domain/circuit.py): `_closing_straight` for `takewhile`
 - [`domain/race_view.py`](../../src/hotlapper/domain/race_view.py): `_skyline_boxes`
 - [`domain/standing.py`](../../src/hotlapper/domain/standing.py): `standing_sprites` for `attrgetter`
 - [`domain/hazard_view.py`](../../src/hotlapper/domain/hazard_view.py): `_furthest_first` for `itemgetter`, and `_Piece.middle` for unzipping

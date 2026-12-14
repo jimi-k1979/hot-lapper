@@ -162,6 +162,23 @@ def test_westwood_aerodrome_is_a_flat_4780_m_circuit() -> None:
     assert all(segment.height == 0 for segment in westwood.segments)
 
 
+def test_westwood_aerodromes_arrows_stay_clear_of_the_corner_before() -> None:
+    westwood = load_circuit(PACKAGED_CIRCUITS / "westwood-aerodrome.toml")
+    arrows = [
+        (arrow.at, arrow.turn)
+        for arrow in westwood.corner_arrows
+        if 4000 <= arrow.at <= 4405
+    ]
+
+    assert arrows == [
+        (4030, Side.LEFT),
+        (4080, Side.LEFT),
+        (4130, Side.LEFT),
+        (4235, Side.RIGHT),
+        (4355, Side.RIGHT),
+    ]
+
+
 def test_harrowmere_is_a_5375_m_circuit_in_gentle_hills() -> None:
     harrowmere = load_circuit(PACKAGED_CIRCUITS / "harrowmere.toml")
     heights = [segment.height for segment in harrowmere.segments]
