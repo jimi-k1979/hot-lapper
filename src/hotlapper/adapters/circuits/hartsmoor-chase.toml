@@ -69,7 +69,7 @@ hold = 200
 leave = 35
 climb = 3
 
-# Deer Leap
+# Roebuck Rise
 [[sections]]
 kind = "straight"
 length = 145
@@ -221,7 +221,7 @@ kind = "straight"
 length = 255
 climb = -2
 
-# Lodge
+# Stableyard
 [[sections]]
 kind = "corner"
 turn = "left"
@@ -274,11 +274,11 @@ across = -3.5
 length = 5
 width = 1.5
 
-# Keeper's braking zone
+# Keeper's exit
 [[hazards]]
 kind = "oil"
-at = 4775
-across = 2.5
+at = 5065
+across = 3
 length = 10
 width = 2.5
 
@@ -323,7 +323,7 @@ across = -20
 [[scenery]]
 kind = "marker_post"
 at = 1770
-across = 13
+across = -13
 
 [[scenery]]
 kind = "tree"

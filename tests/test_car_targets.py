@@ -27,7 +27,7 @@ LONG_ENOUGH_TO_REACH_TOP_SPEED = 120 * 60
 WESTWOOD_AERODROME = load_circuit(PACKAGED_CIRCUITS / "westwood-aerodrome.toml")
 HARROWMERE = load_circuit(PACKAGED_CIRCUITS / "harrowmere.toml")
 HARTSMOOR_CHASE = load_circuit(PACKAGED_CIRCUITS / "hartsmoor-chase.toml")
-HARTSMOOR_LONG_STRAIGHT = range(2550, 3620)
+LONG_STRAIGHT_START, LONG_STRAIGHT_END = 2550, 3620
 
 
 def flat_out(car: CarSpec) -> Iterator[Race]:
@@ -114,12 +114,12 @@ def test_the_fast_manual_reaches_top_speed_down_hartsmoor_chases_long_straight()
     straight = [
         race
         for race in takewhile(lambda race: race.outcome is None, lap)
-        if int(race.distance) in HARTSMOOR_LONG_STRAIGHT
+        if LONG_STRAIGHT_START <= race.distance < LONG_STRAIGHT_END
     ]
 
-    first, last = straight[0].distance, straight[-1].distance
-    descent = road_height(HARTSMOOR_CHASE, first) - road_height(HARTSMOOR_CHASE, last)
+    top = road_height(HARTSMOOR_CHASE, LONG_STRAIGHT_START)
+    bottom = road_height(HARTSMOOR_CHASE, LONG_STRAIGHT_END)
     fastest = max(mph(race) for race in straight)
 
-    assert descent > 30
+    assert top - bottom > 30
     assert mph(flat_top) <= fastest <= FULL_SCALE_MPH
