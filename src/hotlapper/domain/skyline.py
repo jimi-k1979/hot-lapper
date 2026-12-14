@@ -20,6 +20,12 @@ def _mound(x: int, width: int, height: int) -> Shape:
         yield x + column, round(height * math.sqrt(1 - across * across))
 
 
+def _gable(x: int, width: int, eaves: int, ridge: int) -> Shape:
+    for column in range(width):
+        from_edge = min(column, width - 1 - column)
+        yield x + column, eaves + round((ridge - eaves) * 2 * from_edge / (width - 1))
+
+
 def _skyline(*shapes: Shape) -> tuple[int, ...]:
     heights = [GROUND] * SKYLINE_WIDTH
     for shape in shapes:
@@ -51,4 +57,35 @@ AIRFIELD: Final = _skyline(
     _mound(748, 60, 8),
 )
 
-SKYLINES: Final[Mapping[str, tuple[int, ...]]] = {"airfield": AIRFIELD}
+LAKESIDE_TOWN: Final = _skyline(
+    _gable(20, 21, 6, 11),
+    _gable(41, 17, 7, 11),
+    _gable(58, 25, 6, 13),
+    _gable(88, 19, 5, 10),
+    _block(112, 11, 16),
+    _gable(112, 11, 16, 28),
+    _gable(123, 35, 8, 13),
+    _gable(162, 17, 6, 10),
+    _gable(179, 23, 7, 12),
+    _block(206, 27, 11),
+    _block(209, 3, 14),
+    _gable(236, 19, 5, 9),
+    _mound(290, 130, 9),
+    _mound(370, 160, 14),
+    _mound(490, 110, 8),
+    _block(630, 60, 4),
+    _block(638, 1, 13),
+    _block(649, 1, 16),
+    _block(661, 1, 12),
+    _block(674, 1, 15),
+    _block(683, 1, 11),
+    _gable(700, 23, 6, 11),
+    _block(730, 30, 7),
+    _gable(736, 17, 7, 12),
+    _mound(766, 50, 7),
+)
+
+SKYLINES: Final[Mapping[str, tuple[int, ...]]] = {
+    "airfield": AIRFIELD,
+    "lakeside-town": LAKESIDE_TOWN,
+}

@@ -22,6 +22,7 @@ FLAT = make_circuit("Flat", 10_000)
 CHANGE_UP_AT = 0.98
 LONG_ENOUGH_TO_REACH_TOP_SPEED = 120 * 60
 WESTWOOD_AERODROME = load_circuit(PACKAGED_CIRCUITS / "westwood-aerodrome.toml")
+HARROWMERE = load_circuit(PACKAGED_CIRCUITS / "harrowmere.toml")
 
 
 def flat_out(car: CarSpec) -> Iterator[Race]:
@@ -90,3 +91,10 @@ def test_ideal_flying_lap_of_westwood_aerodrome(
         <= flying_lap_time(WESTWOOD_AERODROME, car)
         <= lap_time(slowest)
     )
+
+
+@pytest.mark.parametrize("car", CAR_ROSTER, ids=lambda car: car.name)
+def test_an_ideal_flying_lap_takes_longer_at_harrowmere_than_at_westwood(
+    car: CarSpec,
+) -> None:
+    assert flying_lap_time(HARROWMERE, car) > flying_lap_time(WESTWOOD_AERODROME, car)

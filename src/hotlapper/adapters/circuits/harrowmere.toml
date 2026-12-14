@@ -1,0 +1,391 @@
+# An original layout round a lake, run clockwise.
+
+name = "Harrowmere"
+order = 2
+width = 10
+skyline = "lakeside-town"
+outline = [
+    [0, 0.635], [0, 0.432], [0.029, 0.396], [0.199, 0.349],
+    [0.275, 0.138], [0.292, 0.122], [0.311, 0.135], [0.4, 0.33],
+    [0.42, 0.346], [0.441, 0.331], [0.543, 0.122], [0.583, 0.104],
+    [0.748, 0.149], [0.783, 0.142], [0.81, 0.166], [0.928, 0.197],
+    [0.947, 0.235], [0.87, 0.434], [0.875, 0.492], [0.995, 0.687],
+    [0.998, 0.709], [0.979, 0.719], [0.757, 0.73], [0.573, 0.682],
+    [0.499, 0.713], [0.4, 0.878], [0.212, 0.894], [0.184, 0.868],
+    [0.034, 0.875], [0.001, 0.844],
+]
+
+[pit_area]
+side = "left"
+at = 20
+length = 100
+
+[[sections]]
+kind = "straight"
+length = 290
+
+# Boathouse
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 63
+enter = 25
+hold = 60
+leave = 25
+
+[[sections]]
+kind = "straight"
+length = 190
+
+# Jetty
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 91
+enter = 30
+hold = 65
+leave = 30
+
+[[sections]]
+kind = "straight"
+length = 280
+climb = 5
+
+# Heron
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 27
+enter = 10
+hold = 55
+leave = 10
+
+[[sections]]
+kind = "straight"
+length = 325
+climb = -6
+
+# Reedbed
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 31
+enter = 15
+hold = 55
+leave = 15
+
+[[sections]]
+kind = "straight"
+length = 335
+climb = 10
+
+# Church
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 61
+enter = 20
+hold = 65
+leave = 20
+
+[[sections]]
+kind = "straight"
+length = 225
+climb = 2
+
+# Regatta Chicane, left
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 39
+enter = 10
+hold = 15
+leave = 10
+
+[[sections]]
+kind = "straight"
+length = 10
+
+# Regatta Chicane, right
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 36
+enter = 10
+hold = 35
+leave = 10
+
+[[sections]]
+kind = "straight"
+length = 10
+
+# Regatta Chicane, second left
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 39
+enter = 10
+hold = 15
+leave = 10
+
+[[sections]]
+kind = "straight"
+length = 150
+
+# Promenade
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 50
+enter = 20
+hold = 65
+leave = 20
+
+[[sections]]
+kind = "straight"
+length = 285
+climb = -6
+
+# Ferry
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 113
+enter = 30
+hold = 75
+leave = 30
+
+[[sections]]
+kind = "straight"
+length = 325
+climb = -7
+
+# Tollgate
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 29
+enter = 10
+hold = 50
+leave = 10
+
+[[sections]]
+kind = "straight"
+length = 285
+climb = 4
+
+# Bandstand
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 231
+enter = 30
+hold = 45
+leave = 30
+
+[[sections]]
+kind = "straight"
+length = 205
+
+# Orchard
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 120
+enter = 30
+hold = 130
+leave = 30
+
+[[sections]]
+kind = "straight"
+length = 215
+climb = 3
+
+# Mill
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 70
+enter = 25
+hold = 45
+leave = 25
+
+[[sections]]
+kind = "straight"
+length = 220
+climb = -5
+
+# Slipway, right
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 32
+enter = 10
+hold = 20
+leave = 10
+
+[[sections]]
+kind = "straight"
+length = 20
+
+# Slipway, left
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 32
+enter = 10
+hold = 20
+leave = 10
+
+[[sections]]
+kind = "straight"
+length = 190
+
+# Weir
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 55
+enter = 20
+hold = 70
+leave = 20
+
+[[sections]]
+kind = "straight"
+length = 300
+
+# Boathouse braking zone
+[[hazards]]
+kind = "oil"
+at = 235
+across = 2
+length = 10
+width = 2.5
+
+# Heron braking zone
+[[hazards]]
+kind = "glass"
+at = 945
+across = -2.2
+length = 5
+width = 1.5
+
+# Reedbed exit
+[[hazards]]
+kind = "water"
+at = 1490
+across = 2.8
+length = 15
+width = 3
+
+# Regatta Chicane braking zone
+[[hazards]]
+kind = "debris"
+at = 2090
+across = 2.8
+length = 5
+width = 2
+
+# Promenade exit
+[[hazards]]
+kind = "rocks"
+at = 2560
+across = -3
+length = 5
+width = 1.5
+
+# Tollgate braking zone
+[[hazards]]
+kind = "oil"
+at = 3230
+across = -2.2
+length = 10
+width = 2.5
+
+# Weir braking zone
+[[hazards]]
+kind = "water"
+at = 4905
+across = 2.5
+length = 15
+width = 3
+
+[[scenery]]
+kind = "grandstand"
+at = 70
+across = 20
+
+[[scenery]]
+kind = "marquee"
+at = 200
+across = -24
+
+[[scenery]]
+kind = "bush"
+at = 480
+across = 14
+
+[[scenery]]
+kind = "tree"
+at = 860
+across = -18
+
+[[scenery]]
+kind = "tree"
+at = 1200
+across = 20
+
+[[scenery]]
+kind = "bush"
+at = 1600
+across = -14
+
+[[scenery]]
+kind = "marker_post"
+at = 1750
+across = -13
+
+[[scenery]]
+kind = "grandstand"
+at = 2050
+across = -20
+
+[[scenery]]
+kind = "marquee"
+at = 2390
+across = 24
+
+[[scenery]]
+kind = "marker_post"
+at = 2700
+across = 13
+
+[[scenery]]
+kind = "tree"
+at = 3100
+across = -20
+
+[[scenery]]
+kind = "bush"
+at = 3500
+across = 15
+
+[[scenery]]
+kind = "marquee"
+at = 3850
+across = -26
+
+[[scenery]]
+kind = "tree"
+at = 4250
+across = 18
+
+[[scenery]]
+kind = "marker_post"
+at = 4570
+across = -13
+
+[[scenery]]
+kind = "grandstand"
+at = 5200
+across = -20
