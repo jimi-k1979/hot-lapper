@@ -1,0 +1,401 @@
+# An original layout in wooded hills, run clockwise.
+
+name = "Hartsmoor Chase"
+order = 3
+width = 11
+skyline = "wooded-hills"
+outline = [
+    [0.0636, 0.629], [0.0644, 0.467], [0.0903, 0.423], [0.295, 0.352],
+    [0.321, 0.324], [0.403, 0.19], [0.434, 0.164], [0.481, 0.156],
+    [0.635, 0.186], [0.748, 0.09], [0.784, 0.0777], [0.82, 0.0881],
+    [0.844, 0.117], [1, 0.604], [0.986, 0.633], [0.856, 0.713],
+    [0.785, 0.856], [0.767, 0.874], [0.734, 0.876], [0.608, 0.815],
+    [0.569, 0.81], [0.535, 0.823], [0.421, 0.909], [0.376, 0.922],
+    [0.181, 0.867], [0.142, 0.872], [0.018, 0.914], [0.00442, 0.91],
+    [0.000959, 0.895], [0.065, 0.752],
+]
+
+[pit_area]
+side = "right"
+at = 20
+length = 100
+
+[[sections]]
+kind = "straight"
+length = 320
+
+# Gatehouse
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 150
+enter = 35
+hold = 160
+leave = 35
+climb = 5
+
+[[sections]]
+kind = "straight"
+length = 175
+climb = 10
+
+[[sections]]
+kind = "straight"
+length = 120
+climb = -6
+
+# Fallow
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 257
+enter = 30
+hold = 165
+leave = 30
+climb = 6
+
+[[sections]]
+kind = "straight"
+length = 285
+climb = 12
+
+# Long Covert
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 188
+enter = 35
+hold = 200
+leave = 35
+climb = 3
+
+# Deer Leap
+[[sections]]
+kind = "straight"
+length = 145
+climb = 9
+
+[[sections]]
+kind = "straight"
+length = 120
+climb = -6
+
+# Antler
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 78
+enter = 25
+hold = 50
+leave = 25
+
+[[sections]]
+kind = "straight"
+length = 245
+climb = 10
+
+# Beacon
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 140
+enter = 35
+hold = 245
+leave = 35
+climb = 2
+
+# Long Gallop
+[[sections]]
+kind = "straight"
+length = 480
+climb = -8
+
+[[sections]]
+kind = "straight"
+length = 590
+climb = -25
+
+# Charcoal
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 76
+enter = 25
+hold = 80
+leave = 25
+
+[[sections]]
+kind = "straight"
+length = 215
+climb = 12
+
+# Bracken
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 243
+enter = 30
+hold = 125
+leave = 30
+
+# Hunter's Brow
+[[sections]]
+kind = "straight"
+length = 130
+climb = 7
+
+[[sections]]
+kind = "straight"
+length = 125
+climb = -7
+
+# Great Oak
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 94
+enter = 25
+hold = 125
+leave = 25
+climb = -6
+
+[[sections]]
+kind = "straight"
+length = 255
+climb = -8
+
+# Keeper's
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 171
+enter = 35
+hold = 155
+leave = 35
+
+[[sections]]
+kind = "straight"
+length = 245
+climb = 10
+
+# Foxglove
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 212
+enter = 35
+hold = 175
+leave = 35
+
+[[sections]]
+kind = "straight"
+length = 255
+climb = -8
+
+# Bluebell
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 279
+enter = 30
+hold = 155
+leave = 30
+climb = -2
+
+[[sections]]
+kind = "straight"
+length = 255
+climb = -8
+
+# Woodman's
+[[sections]]
+kind = "corner"
+turn = "right"
+radius = 32
+enter = 10
+hold = 65
+leave = 10
+
+[[sections]]
+kind = "straight"
+length = 255
+climb = -2
+
+# Lodge
+[[sections]]
+kind = "corner"
+turn = "left"
+radius = 295
+enter = 30
+hold = 110
+leave = 30
+
+[[sections]]
+kind = "straight"
+length = 195
+
+# Gatehouse braking zone
+[[hazards]]
+kind = "oil"
+at = 260
+across = -2
+length = 10
+width = 2.5
+
+# Long Covert exit
+[[hazards]]
+kind = "water"
+at = 1625
+across = -3
+length = 15
+width = 3
+
+# Antler exit
+[[hazards]]
+kind = "debris"
+at = 1995
+across = 3.5
+length = 5
+width = 2
+
+# Charcoal braking zone
+[[hazards]]
+kind = "glass"
+at = 3560
+across = 2.2
+length = 5
+width = 1.5
+
+# Great Oak exit
+[[hazards]]
+kind = "rocks"
+at = 4585
+across = -3.5
+length = 5
+width = 1.5
+
+# Keeper's braking zone
+[[hazards]]
+kind = "oil"
+at = 4775
+across = 2.5
+length = 10
+width = 2.5
+
+# Woodman's braking zone
+[[hazards]]
+kind = "debris"
+at = 6215
+across = -2.5
+length = 5
+width = 2
+
+[[scenery]]
+kind = "grandstand"
+at = 60
+across = -20
+
+[[scenery]]
+kind = "marquee"
+at = 240
+across = 24
+
+[[scenery]]
+kind = "tree"
+at = 610
+across = 16
+
+[[scenery]]
+kind = "bush"
+at = 900
+across = -14
+
+[[scenery]]
+kind = "tree"
+at = 1150
+across = 18
+
+[[scenery]]
+kind = "tree"
+at = 1195
+across = -20
+
+[[scenery]]
+kind = "marker_post"
+at = 1770
+across = 13
+
+[[scenery]]
+kind = "tree"
+at = 2050
+across = -17
+
+[[scenery]]
+kind = "tree"
+at = 2300
+across = 20
+
+[[scenery]]
+kind = "grandstand"
+at = 2620
+across = -22
+
+[[scenery]]
+kind = "tree"
+at = 2850
+across = 18
+
+[[scenery]]
+kind = "tree"
+at = 3070
+across = -16
+
+[[scenery]]
+kind = "bush"
+at = 3310
+across = 15
+
+[[scenery]]
+kind = "tree"
+at = 3850
+across = 18
+
+[[scenery]]
+kind = "marker_post"
+at = 4280
+across = 13
+
+[[scenery]]
+kind = "tree"
+at = 4685
+across = 20
+
+[[scenery]]
+kind = "bush"
+at = 5105
+across = -15
+
+[[scenery]]
+kind = "tree"
+at = 5410
+across = 18
+
+[[scenery]]
+kind = "tree"
+at = 5705
+across = -18
+
+[[scenery]]
+kind = "marquee"
+at = 5940
+across = 26
+
+[[scenery]]
+kind = "tree"
+at = 6430
+across = -17
+
+[[scenery]]
+kind = "grandstand"
+at = 6865
+across = -20

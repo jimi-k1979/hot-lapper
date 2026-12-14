@@ -6,6 +6,7 @@ type Shape = Iterator[tuple[int, int]]
 
 SKYLINE_WIDTH: Final = 804
 GROUND: Final = 2
+TREETOPS: Final = (0, 1, 3, 1, 0, 2, 4, 2, 1, 2, 1)
 
 
 def _block(x: int, width: int, height: int) -> Shape:
@@ -24,6 +25,11 @@ def _gable(x: int, width: int, eaves: int, ridge: int) -> Shape:
     for column in range(width):
         from_edge = min(column, width - 1 - column)
         yield x + column, eaves + round((ridge - eaves) * 2 * from_edge / (width - 1))
+
+
+def _wooded(hill: Shape) -> Shape:
+    for column, height in hill:
+        yield column, height + TREETOPS[column % len(TREETOPS)]
 
 
 def _skyline(*shapes: Shape) -> tuple[int, ...]:
@@ -85,7 +91,17 @@ LAKESIDE_TOWN: Final = _skyline(
     _mound(766, 50, 7),
 )
 
+WOODED_HILLS: Final = _skyline(
+    _wooded(_mound(-60, 230, 17)),
+    _wooded(_mound(110, 170, 11)),
+    _wooded(_mound(220, 250, 24)),
+    _wooded(_mound(400, 150, 13)),
+    _wooded(_mound(500, 210, 20)),
+    _wooded(_mound(650, 140, 10)),
+)
+
 SKYLINES: Final[Mapping[str, tuple[int, ...]]] = {
     "airfield": AIRFIELD,
     "lakeside-town": LAKESIDE_TOWN,
+    "wooded-hills": WOODED_HILLS,
 }

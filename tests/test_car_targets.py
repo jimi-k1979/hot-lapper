@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from itertools import takewhile
 
 import pytest
 
@@ -13,8 +14,10 @@ from hotlapper.domain.race import (
     MPH_PER_METRE_PER_SECOND,
     Race,
     drive,
+    start_race,
 )
-from tests.autopilot import flying_lap
+from hotlapper.domain.road import road_height
+from tests.autopilot import autopilot_laps, flying_lap
 from tests.fakes import make_circuit
 
 AUTOMATIC, BALANCED, FAST = CAR_ROSTER
@@ -23,6 +26,8 @@ CHANGE_UP_AT = 0.98
 LONG_ENOUGH_TO_REACH_TOP_SPEED = 120 * 60
 WESTWOOD_AERODROME = load_circuit(PACKAGED_CIRCUITS / "westwood-aerodrome.toml")
 HARROWMERE = load_circuit(PACKAGED_CIRCUITS / "harrowmere.toml")
+HARTSMOOR_CHASE = load_circuit(PACKAGED_CIRCUITS / "hartsmoor-chase.toml")
+HARTSMOOR_LONG_STRAIGHT = range(2550, 3620)
 
 
 def flat_out(car: CarSpec) -> Iterator[Race]:
@@ -98,3 +103,23 @@ def test_an_ideal_flying_lap_takes_longer_at_harrowmere_than_at_westwood(
     car: CarSpec,
 ) -> None:
     assert flying_lap_time(HARROWMERE, car) > flying_lap_time(WESTWOOD_AERODROME, car)
+
+
+def test_the_fast_manual_reaches_top_speed_down_hartsmoor_chases_long_straight() -> (
+    None
+):
+    *_, flat_top = flat_out(FAST)
+    standing_start = start_race(HARTSMOOR_CHASE, lap_count=1)
+    lap = autopilot_laps(standing_start, HARTSMOOR_CHASE, FAST)
+    straight = [
+        race
+        for race in takewhile(lambda race: race.outcome is None, lap)
+        if int(race.distance) in HARTSMOOR_LONG_STRAIGHT
+    ]
+
+    first, last = straight[0].distance, straight[-1].distance
+    descent = road_height(HARTSMOOR_CHASE, first) - road_height(HARTSMOOR_CHASE, last)
+    fastest = max(mph(race) for race in straight)
+
+    assert descent > 30
+    assert mph(flat_top) <= fastest <= FULL_SCALE_MPH
