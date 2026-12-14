@@ -38,6 +38,10 @@ for height, run in groupby(enumerate(heights), key=itemgetter(1)):
 
 `pairwise([a, b, c])` gives `(a, b), (b, c)`. The cockpit uses it to draw the trim: each pair of neighbouring points along the bodywork's top edge becomes one line. The torque curve is a list of points, so each pair is one straight stretch of it: `torque_at` finds the stretch the revs fall in and works out how far along it they are. A test uses it to check each road strip against the one in front of it.
 
+## Stopping on a condition: `takewhile`
+
+`takewhile(test, iterator)` passes items on until the first one that fails the test, then stops for good. `autopilot_laps` never ends, so a test that wants every step of a race uses `takewhile(lambda race: race.outcome is None, lap)`: it hands on each step until the race has an outcome. An `if` in a comprehension wouldn't do, because it skips items but never stops asking for more.
+
 ## Unzipping: `zip(*pairs)`
 
 `zip` is a builtin, but it works in the same lazy way. Given a list of pairs, the `*` passes each pair as a separate argument, so `zip(*[(1, 2), (3, 4)])` gives `(1, 3)` and then `(2, 4)`. A hazard piece uses it to split its outline into distances along and across, so it can average each one to find its middle.
@@ -54,4 +58,5 @@ The road is drawn from the segments just ahead of the car, round and round the c
 - [`domain/hazard_view.py`](../../src/hotlapper/domain/hazard_view.py): `_furthest_first` for `itemgetter`, and `_Piece.middle` for unzipping
 - [`domain/cockpit.py`](../../src/hotlapper/domain/cockpit.py): `_bodywork` for `pairwise`
 - [`domain/car.py`](../../src/hotlapper/domain/car.py): `CarSpec.torque_at` for `pairwise`
+- [`tests/test_car_targets.py`](../../tests/test_car_targets.py): `test_the_fast_manual_reaches_top_speed_down_hartsmoor_chases_long_straight` for `takewhile`
 - [`tests/test_race_view.py`](../../tests/test_race_view.py): `test_road_strips_run_near_to_far_each_wholly_above_the_last`

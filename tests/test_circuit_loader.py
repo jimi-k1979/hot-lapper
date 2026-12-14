@@ -171,6 +171,30 @@ def test_harrowmere_is_a_5375_m_circuit_in_gentle_hills() -> None:
     assert 10 <= max(heights) - min(heights) <= 15
 
 
+def test_hartsmoor_chase_is_a_long_circuit_in_high_hills() -> None:
+    hartsmoor = load_circuit(PACKAGED_CIRCUITS / "hartsmoor-chase.toml")
+    heights = [segment.height for segment in hartsmoor.segments]
+
+    assert hartsmoor.name == "Hartsmoor Chase"
+    assert 6800 <= hartsmoor.length <= 7000
+    assert 40 <= max(heights) - min(heights) <= 50
+
+
+@pytest.mark.parametrize("crest", [725, 1770, 4280])
+def test_hartsmoor_chase_hides_the_road_beyond_its_blind_crests(crest: int) -> None:
+    hartsmoor = load_circuit(PACKAGED_CIRCUITS / "hartsmoor-chase.toml")
+    beyond = road_view(hartsmoor, crest - 50, 0).spot(100, 0)
+
+    assert beyond is not None
+    assert beyond.y > beyond.hidden_below
+
+
+def test_every_hazard_kind_appears_somewhere_across_the_packaged_circuits() -> None:
+    kinds = {hazard.kind for circuit in load_circuits() for hazard in circuit.hazards}
+
+    assert kinds == set(HazardKind)
+
+
 @pytest.mark.parametrize("circuit", load_circuits(), ids=attrgetter("circuit_id"))
 def test_a_packaged_circuit_has_a_few_hazards_and_a_simple_outline(
     circuit: Circuit,
