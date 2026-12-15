@@ -186,6 +186,45 @@ def test_arrows_for_a_corner_just_after_the_line_stand_before_it() -> None:
     )
 
 
+def test_arrows_that_would_stand_on_or_before_the_previous_corner_are_dropped() -> None:
+    gentle = Corner(turn=Side.LEFT, radius=300, enter=20, hold=60, leave=20)
+    sharp = Corner(turn=Side.RIGHT, radius=100, enter=20, hold=40, leave=20)
+    circuit = build(
+        [
+            Straight(length=300),
+            gentle,
+            Straight(length=60),
+            Straight(length=40),
+            sharp,
+            Straight(length=420),
+        ]
+    )
+
+    assert circuit.corner_arrows == (
+        CornerArrow(at=400, across=-13, turn=Side.RIGHT),
+        CornerArrow(at=450, across=-13, turn=Side.RIGHT),
+    )
+
+
+@pytest.mark.parametrize("approach", [0, 15, 45])
+def test_a_sharp_corner_with_no_room_for_its_arrows_gets_one_where_its_approach_starts(
+    approach: float,
+) -> None:
+    left = Corner(turn=Side.LEFT, radius=300, enter=20, hold=60, leave=20)
+    right = Corner(turn=Side.RIGHT, radius=30, enter=10, hold=30, leave=10)
+    circuit = build([Straight(300), left, Straight(approach), right, Straight(500)])
+
+    assert circuit.corner_arrows == (CornerArrow(at=400, across=-13, turn=Side.RIGHT),)
+
+
+def test_a_short_approach_can_cross_the_line() -> None:
+    first = Corner(turn=Side.LEFT, radius=50, enter=10, hold=10, leave=10)
+    last = Corner(turn=Side.RIGHT, radius=300, enter=20, hold=60, leave=20)
+    circuit = build([Straight(40), first, Straight(800), last, Straight(30)])
+
+    assert circuit.corner_arrows == (CornerArrow(at=990, across=13, turn=Side.LEFT),)
+
+
 def rejected_field(**circuit: Any) -> str:
     with pytest.raises(CircuitDataError) as caught:
         build(**circuit)

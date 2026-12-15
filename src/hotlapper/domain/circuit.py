@@ -2,6 +2,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum, auto
+from itertools import takewhile
 from typing import Final
 
 from hotlapper.domain.skyline import SKYLINES
@@ -19,8 +20,7 @@ GRID_STAGGER: Final = 8
 GRID_BOX_LENGTH: Final = 5
 OUTER_LIMIT: Final = 6
 ARROW_RADIUS: Final = 200
-ARROW_APPROACH: Final = 150
-ARROW_BOARDS: Final = 3
+ARROW_DISTANCES: Final = (150, 100, 50)
 ARROW_SETBACK: Final = 2
 MAX_GRADIENT: Final = 0.1
 
@@ -287,23 +287,37 @@ def _check_outline(outline: Sequence[Point]) -> None:
 def _corner_arrows(
     sections: Sequence[Section], length: Metres, width: Metres
 ) -> tuple[CornerArrow, ...]:
-    spacing = ARROW_APPROACH / ARROW_BOARDS
     arrows: list[CornerArrow] = []
     start: Metres = 0
+    approach = _closing_straight(sections)
     for section in sections:
         match section:
-            case Corner(turn=turn, radius=radius) if radius < ARROW_RADIUS:
-                across = -turn.sign * (width / 2 + OUTER_LIMIT + ARROW_SETBACK)
-                arrows.extend(
-                    CornerArrow(
-                        at=(start - ARROW_APPROACH + board * spacing) % length,
-                        across=across,
-                        turn=turn,
+            case Straight():
+                approach += section.length
+            case Corner(turn=turn, radius=radius):
+                if radius < ARROW_RADIUS:
+                    across = -turn.sign * (width / 2 + OUTER_LIMIT + ARROW_SETBACK)
+                    arrows.extend(
+                        CornerArrow(
+                            at=(start - distance) % length, across=across, turn=turn
+                        )
+                        for distance in _arrow_distances(approach)
                     )
-                    for board in range(ARROW_BOARDS)
-                )
+                approach = 0
         start += section.length
     return tuple(arrows)
+
+
+def _arrow_distances(approach: Metres) -> Sequence[Metres]:
+    fitting = [distance for distance in ARROW_DISTANCES if distance <= approach]
+    return fitting or [approach]
+
+
+def _closing_straight(sections: Sequence[Section]) -> Metres:
+    straights = takewhile(
+        lambda section: isinstance(section, Straight), reversed(sections)
+    )
+    return sum(straight.length for straight in straights)
 
 
 def _grid(length: Metres, width: Metres, pit_side: Side) -> tuple[GridBox, ...]:
